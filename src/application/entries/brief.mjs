@@ -542,8 +542,8 @@ export function buildBrief(context, args = {}) {
       if (evaluated) items.push(evaluated)
     }
     items.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0)
-      || String(a.row.name ?? '').localeCompare(String(b.row.name ?? ''))
-      || String(a.row.sid ?? '').localeCompare(String(b.row.sid ?? '')))
+      || String(a.row.name ?? '').localeCompare(String(b.row.name ?? ''), 'zh-CN')
+      || String(a.row.sid ?? '').localeCompare(String(b.row.sid ?? ''), 'zh-CN'))
     for (const item of items.slice(0, limit)) commit(item)
     for (const item of items.slice(limit)) overflow.push(item)
   }

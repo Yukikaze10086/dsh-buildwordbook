@@ -601,7 +601,7 @@ export function validateWorldbook(context, { scope = 'chapter', sid = null, name
       // 全局规则依赖提示：world 条目是广域约束候选，不自动判影响，只进入复核范围。
     }
     const globalConstraints = allEntries.filter((item) => item.category_id === 'world' && item.sid !== row.sid).slice(0, 50).map((item) => ({ sid: item.sid, displayId: displayId(item), name: item.name, file: item.file ?? null, reason: 'world 全局规则/世界观条目，建议作为全局约束复核' }))
-    affected.sort((a, b) => String(b.required) - String(a.required) || a.name.localeCompare(b.name))
+    affected.sort((a, b) => String(b.required) - String(a.required) || a.name.localeCompare(b.name, 'zh-CN'))
     const recentRevisions = typeof dao.listRevisions === 'function' ? dao.listRevisions(db, { entryKey: row.entry_key, limit: 2 }) : []
     const fieldLabel = { summary: '简介', detail: '详情', sourceBlock: '用户原文', aiBlock: 'AI 补充', omission: '未收录' }
     const changedFieldsBetween = (beforeText, afterText) => {

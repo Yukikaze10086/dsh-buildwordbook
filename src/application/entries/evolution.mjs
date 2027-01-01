@@ -171,7 +171,7 @@ export function evolutionTimeline(context, { sid = null, name = null, category =
 
   const sorted = events
     .filter((event) => event.at)
-    .sort((a, b) => String(a.at).localeCompare(String(b.at)) || String(a.source).localeCompare(String(b.source)))
+    .sort((a, b) => String(a.at).localeCompare(String(b.at), 'zh-CN') || String(a.source).localeCompare(String(b.source), 'zh-CN'))
   const timeline = sorted.map((event, index) => ({ ...event, stage: event.stage ?? stageOf(index, sorted.length) }))
 
   return {
