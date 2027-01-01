@@ -4,12 +4,6 @@
 - 入口：`src/bootstrap.mjs`、`src/bootstrap-services.mjs`、`index.js`；旧 `src/core|panel|store|tools|server|util|adapters|render` 与顶层转发 facade 已删除，统一从目标层公共 `index.mjs` 导入。
 - 客户端：`client.js` 由 `client.css` + `src/interface/client/main.js`（模板，@include `transport/state/hooks/components/sections` 片段）确定性构建，构建器检测循环依赖并校验产物语法。
 
-## 2027-01-01 发布整理
-
-- 2.2.1 收尾：清单确认快照稳定与运行期冻结；台账/用户裁决二级页；执行概览与风险卡收敛；系统审计与 Host 监控合并；D 选项强制说明；价格预期最低–最高、实际开销只读会话累计；删除指令全文/上次委托/取消委托 UI。
-- 引导页四步重写为当前流程；市场声明文件同步为 2.2.1 / 20 个工具 / v2.2.1 包链接；`docs/代码注释.md` 由当前 2.2.1 源码重新生成。
-- 验证：2.2.1 strict 165/165 套件、5335 断言；verify 10 步通过；客户端构建 `2027-01-01.16`。
-
 ## 2026-12-31 剩余项收口
 
 - **V1 运行时兼容层已删除**：按用户裁决，2.2+ 不需要上一版本工作区兼容层，只兼容数据库。删除 `src/legacy/*` 与 `src/infrastructure/fs/layout/v1.mjs`，上下文只支持 book-v2；旧 V1 工作区直接 `LEGACY_LAYOUT_UNSUPPORTED`，不误建 V2；`layout/names.mjs` 提供中性常量；离线 `migrate-2.1.0.mjs` 自带旧路径定位；DB schema 自动升级（控制面 v1→v5、组库 v6→v7）保留。

@@ -6,6 +6,9 @@ import {
   curatorFinalizeTool,
   curatorReportTool,
   curatorSemanticAuditTool,
+  curatorPageValidateTool,
+  curatorPageFinalizeTool,
+  curatorPagePlanTool,
 } from './lib.mjs'
 
 export const name = 'worldbook-expert-curator'
@@ -39,4 +42,7 @@ export function apply(ctx) {
   ctx.tools.register(curatorSemanticAuditTool())
   ctx.tools.register(curatorCoverageTool())
   ctx.tools.register(curatorFinalizeTool())
+  ctx.tools.register(curatorPageValidateTool())
+  ctx.tools.register(curatorPageFinalizeTool())
+  ctx.tools.register(curatorPagePlanTool())
 }

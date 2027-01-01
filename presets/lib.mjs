@@ -40,8 +40,9 @@ import { nodeFilePort, nodeHashPort } from '../src/infrastructure/fs/index.mjs'
 import { openStoreCached as openSettingGraphStore, ensureSettingGraph, readSettingGraph, writeSettingGraph, settingGraphSummary } from '../src/infrastructure/sqlite/index.mjs'
 import { openStore, closeStore } from '../src/infrastructure/sqlite/index.mjs'
 import { pluginDataDir, pluginRuntime } from '../src/domain/runtime/index.mjs'
-import { recordExpertFinalized, recordOptimizerSignal } from '../src/application/workflows/index.mjs'
+import { recordExpertFinalized, recordOptimizerSignal, recordPageFinalized, planPageTask } from '../src/application/workflows/index.mjs'
 import { buildApplyPlan } from '../src/application/apply/index.mjs'
+import { finalizePageDraft, readPageDraft, validatePageDraft, auditEnhancementPages } from '../src/application/pages/index.mjs'
 
 const PERMISSIVE = { type: 'object', additionalProperties: true }
 const graphPorts = { fs: nodeFilePort, hash: nodeHashPort, db: { openStoreCached: openSettingGraphStore, ensureSettingGraph, readSettingGraph, writeSettingGraph, settingGraphSummary } }
@@ -1094,6 +1095,232 @@ export function optimizerApplyPlanTool() {
       const cwd = cwdOf(exec)
       const handoff = loadHandoffFile(cwd, args.handoffPath)
       return buildApplyPlan({ cwd, ledgerPath: args.ledgerPath ?? handoff.ledgerPath, runId: handoff.runId ?? null })
+    },
+  })
+}
+
+function pageContextFor(cwd, pageId) {
+  const runtime = pluginRuntime()
+  const studioBase = path.join(cwd, runtime.studioDir || '大肥鱼工作室')
+  let groupDir = null
+  try {
+    for (const entry of fs.readdirSync(studioBase, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const draft = path.join(studioBase, entry.name, '增强页', '_draft', String(pageId), 'page.json')
+      if (fs.existsSync(draft)) {
+        groupDir = entry.name
+        break
+      }
+    }
+  } catch {
+    groupDir = null
+  }
+  if (!groupDir) throw new Error(`找不到 page draft 所在组：${pageId}（先由 enhancement-page-builder 创建草稿）`)
+  const groupRoot = path.join(studioBase, groupDir)
+  const dbFile = path.join(groupRoot, '设定.db')
+  if (!fs.existsSync(dbFile)) throw new Error(`找不到组数据库：${dbFile}`)
+  const db = openStore({ file: dbFile, readOnly: true })
+  try {
+    const row = db.prepare('SELECT gid, name, dir FROM groups WHERE dir = ? OR name = ?').get(groupDir, groupDir)
+      ?? { gid: '00', name: '未分组', dir: groupDir }
+    const context = {
+      ports: { fs: nodeFilePort, hash: nodeHashPort },
+      cwd,
+      groupId: row.gid,
+      group: { gid: row.gid, name: row.name, dir: row.dir || groupDir },
+      db,
+      config: { dataDir: pluginDataDir() },
+      dirs: { studioRoot: groupRoot },
+      paths: { studio: studioBase },
+    }
+    return { context, close: () => closeStore(db) }
+  } catch (error) {
+    closeStore(db)
+    throw error
+  }
+}
+
+export function curatorPageValidateTool() {
+  return makePresetTool({
+    tool: 'wb_curate_page_validate',
+    description: '设定整理专家专用：确定性校验一个 enhancement page draft（profile/entry_role/visibility/base_refs/base snapshot），不写文件。',
+    parameters: {
+      type: 'object',
+      properties: { pageId: { type: 'string' } },
+      required: ['pageId'],
+    },
+    handler: (args, exec) => {
+      const cwd = cwdOf(exec)
+      const { context, close } = pageContextFor(cwd, args.pageId)
+      try {
+        return validatePageDraft(context, args.pageId, { forFinalize: true })
+      } finally {
+        close()
+      }
+    },
+  })
+}
+
+export function curatorPageFinalizeTool() {
+  return makePresetTool({
+    tool: 'wb_curate_page_finalize',
+    description: '设定整理专家专用：把通过校验的 enhancement page draft 提升为正式页 <组>/增强页/<page_id>/page.json。只由 curator 调用；已有正式页拒绝覆盖；builder 不能调用。',
+    parameters: {
+      type: 'object',
+      properties: {
+        pageId: { type: 'string' },
+        notes: { type: 'string' },
+        allowRevision: { type: 'boolean', description: '已有正式页时显式允许生成新 revision；必须同时提供 notes，旧版会归档到 revisions/' },
+      },
+      required: ['pageId'],
+    },
+    handler: (args, exec) => {
+      const cwd = cwdOf(exec)
+      const { context, close } = pageContextFor(cwd, args.pageId)
+      try {
+        const draft = readPageDraft(context, args.pageId)
+        const result = finalizePageDraft(context, args.pageId, { finalizedBy: 'curator', notes: args.notes ?? '', allowRevision: args.allowRevision === true })
+        if (result.ok) {
+          try {
+            const runId = draft.data?.builder_run_id
+            if (runId) {
+              recordPageFinalized({
+                dataDir: pluginDataDir(),
+                cwd,
+                runId,
+                pageId: args.pageId,
+                artifactPath: result.pagePath,
+                digest: result.data?.base_snapshot_digest ?? null,
+              })
+            }
+          } catch {
+            /* 控制面记录失败不改变 finalize 结果 */
+          }
+        }
+        return result
+      } finally {
+        close()
+      }
+    },
+  })
+}
+
+export function curatorPagePlanTool() {
+  return makePresetTool({
+    tool: 'wb_curate_page_plan',
+    description: '设定整理专家专用：在指定 run 下登记一个待构建 enhancement page 任务（pageId/profile/baseRev）；随后可用 wb_expert_start({role:"enhancement-page-builder", runId}) 自动取下一个 page 任务。',
+    parameters: {
+      type: 'object',
+      properties: {
+        runId: { type: 'string' },
+        pageId: { type: 'string' },
+        profile: { type: 'string' },
+        baseRev: { type: 'string' },
+        templateKey: { type: 'string', description: '可选：该 page 覆盖的模板 key（未填按 profile 对应模板）' },
+      },
+      required: ['runId', 'pageId'],
+    },
+    handler: (args, exec) => {
+      const cwd = cwdOf(exec)
+      return planPageTask({
+        dataDir: pluginDataDir(),
+        cwd,
+        runId: args.runId,
+        pageId: args.pageId,
+        profile: args.profile ?? null,
+        baseRev: args.baseRev ?? null,
+        templateKey: args.templateKey ?? null,
+      })
+    },
+  })
+}
+
+function groupContextFor(cwd, gid) {
+  const runtime = pluginRuntime()
+  const studioBase = path.join(cwd, runtime.studioDir || '大肥鱼工作室')
+  for (const entry of fs.readdirSync(studioBase, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const groupRoot = path.join(studioBase, entry.name)
+    const dbFile = path.join(groupRoot, '设定.db')
+    if (!fs.existsSync(dbFile)) continue
+    const db = openStore({ file: dbFile, readOnly: true })
+    try {
+      const row = db.prepare('SELECT gid, name, dir FROM groups WHERE gid = ?').get(String(gid))
+      if (!row) {
+        closeStore(db)
+        continue
+      }
+      return {
+        context: {
+          ports: { fs: nodeFilePort, hash: nodeHashPort },
+          cwd,
+          groupId: row.gid,
+          group: { gid: row.gid, name: row.name, dir: row.dir || entry.name },
+          db,
+          config: { dataDir: pluginDataDir() },
+          dirs: { studioRoot: groupRoot },
+          paths: { studio: studioBase },
+        },
+        close: () => closeStore(db),
+      }
+    } catch (error) {
+      closeStore(db)
+      throw error
+    }
+  }
+  throw new Error(`找不到组 ${gid} 的数据库`)
+}
+
+
+export function optimizerPageAuditTool() {
+  return makePresetTool({
+    tool: 'wb_opt_page_audit',
+    description: '设定优化专家专用（只读）：扫描正式增强页，返回共享 base_refs、visibility 分布、断链/stale 与合同错误；语义张力仍需 optimizer 自己判断，不写 canon。',
+    parameters: {
+      type: 'object',
+      properties: {
+        handoffPath: { type: 'string', description: '当前交接包；用于确定组范围' },
+        groupGid: { type: 'string', description: '可选：显式组 gid，优先于 handoff.group.gid' },
+        writeLedger: { type: 'boolean', description: '可选：把本次确定性审计快照写入优化台账 meta.pageAudit；不写 canon' },
+      },
+      required: ['handoffPath'],
+    },
+    handler: (args, exec) => {
+      const cwd = cwdOf(exec)
+      const handoff = loadHandoffFile(cwd, args.handoffPath)
+      const gid = String(args.groupGid ?? handoff?.group?.gid ?? '').trim()
+      if (!gid) throw new Error('wb_opt_page_audit 需要组 gid（handoff.group.gid 或 groupGid）')
+      const { context, close } = groupContextFor(cwd, gid)
+      try {
+        const audit = { groupId: context.groupId, ...auditEnhancementPages(context) }
+        let ledgerPath = null
+        if (args.writeLedger === true) {
+          const rel = args.ledgerPath ?? handoff?.ledgerPath
+          if (rel) {
+            const resolved = path.resolve(cwd, rel)
+            if (fs.existsSync(resolved)) {
+              const ledger = JSON.parse(fs.readFileSync(resolved, 'utf8'))
+              ledger.meta = ledger.meta && typeof ledger.meta === 'object' ? ledger.meta : {}
+              ledger.meta.pageAudit = {
+                at: new Date().toISOString(),
+                runId: handoff?.runId ?? ledger?.runId ?? null,
+                groupId: audit.groupId,
+                pages: audit.pages,
+                sharedBaseRefs: audit.sharedBaseRefs,
+                errors: audit.errors,
+                warnings: audit.warnings,
+              }
+              const tmp = `${resolved}.tmp-${process.pid}`
+              fs.writeFileSync(tmp, `${JSON.stringify(ledger, null, 2)}\n`, 'utf8')
+              fs.renameSync(tmp, resolved)
+              ledgerPath = rel.replace(/\\/g, '/')
+            }
+          }
+        }
+        return { ...audit, ...(ledgerPath ? { auditLedgerPath: ledgerPath, auditLedgerWritten: true } : {}) }
+      } finally {
+        close()
+      }
     },
   })
 }

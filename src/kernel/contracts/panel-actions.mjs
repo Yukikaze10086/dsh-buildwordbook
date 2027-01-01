@@ -17,8 +17,8 @@ export const PIPELINE_ALIASES = Object.freeze({
 
 export const PANEL_ACTIONS = Object.freeze([
   'status', 'list', 'read', 'write', 'delete', 'export', 'validate', 'features', 'groups', 'locate',
-  'revisions', 'adjudicate', 'migrate', 'catalog', 'ai_info', 'applyPlan', 'optimizerSignal',
-  'applyGrant', 'applyExecute', 'modelSelect', 'declarations',
+  'revisions', 'adjudicate', 'migrate', 'catalog', 'ai_info', 'page', 'applyPlan', 'optimizerSignal',
+  'applyGrant', 'applyExecute', 'completerGrant', 'modelSelect', 'declarations',
 ])
 
 export const READONLY_PANEL_ACTIONS = Object.freeze([

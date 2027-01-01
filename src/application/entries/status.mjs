@@ -9,11 +9,55 @@ import { auditForContext } from '../diagnostics/index.mjs'
 import { ticketStatus } from '../tickets/index.mjs'
 import { listPendingApplyRecovery } from '../apply/index.mjs'
 import { precheckWorkspace } from '../sources/index.mjs'
+import { pageProfileDef, pageProfileDefs } from '../pages/index.mjs'
 function filePortOf(context) {
   const port = context?.ports?.fs
   if (!port) throw new Error('缺少文件端口（context.ports.fs）。')
   return port
 }
+export function enhancementPagesOf(context) {
+  const studioRoot = context?.dirs?.studioRoot
+  if (!studioRoot) return []
+  const root = filePortOf(context).join(studioRoot, '增强页')
+  if (!filePortOf(context).exists(root)) return []
+  const rows = []
+  for (const entry of filePortOf(context).readdir(root, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith('_')) continue
+    const finalFile = filePortOf(context).join(root, entry.name, 'page.json')
+    const draftFile = filePortOf(context).join(root, '_draft', entry.name, 'page.json')
+    const read = (file) => {
+      try { return JSON.parse(filePortOf(context).readFileSync(file, 'utf8')) } catch { return null }
+    }
+    const finalData = filePortOf(context).exists(finalFile) ? read(finalFile) : null
+    const draftData = filePortOf(context).exists(draftFile) ? read(draftFile) : null
+    const data = finalData ?? draftData
+    if (!data) continue
+    const profileDef = pageProfileDef(context, data.profile)
+    rows.push({
+      pageId: entry.name,
+      status: finalData ? 'final' : 'draft',
+      profile: data.profile ?? null,
+      templateKey: data.template_key ?? null,
+      title: data.title ?? null,
+      baseRev: data.base_rev ?? null,
+      revision: Number(data.revision ?? 1),
+      entries: Array.isArray(data.entries) ? data.entries.length : 0,
+      entryList: (Array.isArray(data.entries) ? data.entries : []).map((entry) => ({
+        id: entry?.id ?? null,
+        title: entry?.title ?? '',
+        content: entry?.content ?? '',
+        entryRole: entry?.entry_role ?? null,
+        visibility: entry?.visibility ?? null,
+      })),
+      visibilityOptions: Array.isArray(profileDef?.visibility) ? profileDef.visibility : [],
+      hasDraft: filePortOf(context).exists(draftFile),
+      hasFinal: Boolean(finalData),
+      updatedAt: data.finalized_at ?? data.updated_at ?? null,
+    })
+  }
+  return rows.sort((a, b) => String(a.pageId).localeCompare(String(b.pageId)))
+}
+
 function featuresOf(context) {
   if (context?.features && typeof context.features === 'object') return context.features
   const defaults = { read: true, search: true, write: true, delete: true, append: true, export: true, mindmap: false, graph: false, evolution: false, validate: true }
@@ -120,6 +164,8 @@ export function workspaceStatus(context) {
     tickets: ticketStatus({ context, sessionId: context.sessionId ?? null }),
     precheck: precheckWorkspace(context),
     applyRecovery,
+    enhancementPages: enhancementPagesOf(context),
+    pageProfiles: Object.keys(pageProfileDefs(context)),
     warnings,
     next,
   }

@@ -2,10 +2,10 @@
 import { panelView, pick } from '../support.mjs'
 
 export const id = 'panel-read-surface'
-export const description = '面板动作：status/list/read/validate/features/groups/locate/revisions/catalog/ai_info/declarations'
+export const description = '面板动作：status/list/read/validate/features/groups/locate/revisions/catalog/ai_info/declarations + 冻结 page/completerGrant'
 export const covers = {
   tools: [],
-  panelActions: ['status', 'list', 'read', 'validate', 'features', 'groups', 'locate', 'revisions', 'catalog', 'ai_info', 'declarations'],
+  panelActions: ['status', 'list', 'read', 'validate', 'features', 'groups', 'locate', 'revisions', 'catalog', 'ai_info', 'declarations', 'page', 'completerGrant'],
 }
 
 const ANGEL = '# 天使\n简介：有翼的天使。\n详情：来自天界。'
@@ -36,6 +36,8 @@ export async function run(ctx) {
   const catalog = await panel('catalog', {})
   const aiInfo = await panel('ai_info', {})
   const declarations = await panel('declarations', {})
+  const page = await panel('page', { pageAction: 'list' })
+  const completerGrant = await panel('completerGrant', {})
 
   const view = (response, dataKeys, resultKeys = []) => panelView(response, dataKeys, resultKeys)
   const catalogData = catalog.body?.data ?? {}

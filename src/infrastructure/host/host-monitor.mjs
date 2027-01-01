@@ -453,7 +453,9 @@ export function createHostMonitor({ ctx = null, dataDir = null, log = () => {}, 
             'worldbook-curator': 'curator',
             'worldbook-optimizer': 'optimizer',
             'worldbook-optimizer-helper': 'helper',
+            'worldbook-completer': 'completer',
             'worldbook-source-reader': 'source-reader',
+            'worldbook-enhancement-page-builder': 'enhancement-page-builder',
           }
           // D5.6：source-reader 也纳入自动监控。
           if (!roleMap[preset]) return
@@ -489,7 +491,7 @@ export function createHostMonitor({ ctx = null, dataDir = null, log = () => {}, 
 
   /** D5.6：受监控的专家角色启动前预检；缺 Host guard 时拒绝启动。 */
   function preflightRole(role) {
-    if (role !== 'source-reader') return { ok: true }
+    if (role !== 'source-reader' && role !== 'enhancement-page-builder') return { ok: true }
     if (!guardDispose) return { ok: false, reason: 'host-guard-unavailable' }
     return { ok: true }
   }

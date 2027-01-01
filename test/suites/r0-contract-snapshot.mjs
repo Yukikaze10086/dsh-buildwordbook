@@ -17,8 +17,8 @@ export const suite = {
     const snap = result.actual
     t.eq(snap.toolsCount, 20, '工具数 20')
     t.eq(snap.tools.length, 20, '快照列出 20 个工具')
-    t.eq(snap.panelActionsCount, 21, '面板动作数 21')
-    t.eq(snap.panelActions.length, 21, '快照列出 21 个面板动作')
+    t.eq(snap.panelActionsCount, 23, '2.2.2 面板动作数 23（含冻结 page/completerGrant）')
+    t.eq(snap.panelActions.length, 23, '2.2.2 快照列出 23 个面板动作')
     t.ok(snap.tools.every((item) => item.schema && typeof item.schema === 'object'), '每个工具都带 schema')
     t.ok(snap.tools.filter((item) => Array.isArray(item.actions)).length >= 3, '带 actions 的工具已进快照')
     t.ok(snap.errorCodes.includes('NEEDS_KEY') && snap.errorCodes.includes('REV_CONFLICT'), '错误码含关键安全码')

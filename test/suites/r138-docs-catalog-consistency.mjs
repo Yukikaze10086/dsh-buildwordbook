@@ -11,7 +11,7 @@ export const suite = {
     const read = (rel) => fs.readFileSync(new URL('../../' + rel, import.meta.url), 'utf8')
     t.eq(TOOL_CATALOG.length, 20, '真实工具目录为 20 个')
     t.ok(TOOL_CATALOG.some((x) => x.tool === 'wb_ticket'), '真实工具目录包含 wb_ticket')
-    t.eq(PANEL_ACTIONS.length, 21, '真实面板动作白名单为 21 个')
+    t.eq(PANEL_ACTIONS.length, 23, '2.2.2 真实面板动作白名单为 23 个（含冻结 page/completerGrant）')
     t.ok(PANEL_ACTIONS.includes('declarations'), '面板动作包含 declarations')
     const agents = read('AGENTS.md')
     t.includes(agents, '工具矩阵（20 个，四类）', 'AGENTS 工具矩阵数为 20')

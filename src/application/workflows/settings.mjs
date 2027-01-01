@@ -27,6 +27,76 @@ const { detectMode, extractDocText, extractDocxText, readTextFile } = extraction
 // 迟早会出现"我只是不想看警告，结果导图导出被关掉了"。
 
 const SETTINGS_FILE = 'settings.json'
+export const BOOK_TEMPLATES = Object.freeze({
+  general: Object.freeze({
+    key: 'general',
+    label: '通用世界书',
+    text: '',
+  }),
+  trpg_rulebook: Object.freeze({
+    key: 'trpg_rulebook',
+    label: 'TRPG 规则书',
+    text: [
+      '本次按 TRPG 规则书处理：',
+      '· 基座七分类只写跨全部模组成立的静态世界事实（规则、种族、势力、地理、器物、历史）；',
+      '· 规则要能被任意模组引用，写清适用条件、例外、代价与边界；',
+      '· 模组专属的预设背景、交互剧情、GM 秘密与分支不写成基座正史，遇到时交增强页处理；',
+      '· 人物/角色锚点尚未冻结时不要硬塞进「其他」；无法确定的锚点记为 unresolved。',
+    ].join('\n'),
+  }),
+  trpg_module: Object.freeze({
+    key: 'trpg_module',
+    label: 'TRPG 模组 / 战役',
+    text: [
+      '本次按 TRPG 模组增强页处理：',
+      '· 任务、预设 NPC、遭遇、线索、核心秘密、触发条件、分支与结局写入 page，不写成基座已发生历史；',
+      '· 只能通过 base_refs 引用基座条目，不复制基座正文；',
+      '· 页面局部静态背景也保持本页，不因为静态就自动升格为基座；',
+      '· 玩家/GM 可见性按页分开，真实 GM 秘密不进入玩家版 HTML；',
+      '· 可按需使用 runtime: trpg_state_machine 表达状态与选择，但必须通过 page 校验。',
+    ].join('\n'),
+  }),
+  game_setting: Object.freeze({
+    key: 'game_setting',
+    label: '游戏设定集',
+    text: [
+      '本次按游戏设定集增强页处理：',
+      '· 世界观静态事实进入基座；玩法系统、关卡/任务状态、数值循环、平台差异与设计参考写入增强页；',
+      '· page-local 规则不冒充世界公理；需要世界事实时通过 base_refs 引用基座；',
+      '· 玩家可见内容与内部设计/隐藏配置按 visibility 分开，不共用全局开关；',
+      '· 多个游戏页各自使用独立 page_id/profile，不互相覆盖。',
+    ].join('\n'),
+  }),
+  novel_setting: Object.freeze({
+    key: 'novel_setting',
+    label: '小说设定集',
+    text: [
+      '本次按小说设定集增强页处理：',
+      '· 人物的世界内本体/实体锚点与角色叙事档案分开；人物锚点未冻结时先记为 unresolved；',
+      '· 弧光、关系变化、秘密、剧情线、版本差异写入 novel_setting page；',
+      '· 不用角色动机或计划改写世界公理；引用基座实体时使用 base_refs；',
+      '· reader_visible 与 author_private 分开，作者私有内容不进入读者版。',
+    ].join('\n'),
+  }),
+})
+
+export function profileTemplateFor(profile) {
+  const key = ({
+    trpg_module: 'trpg_module',
+    trpg_rulebook: 'trpg_rulebook',
+    game_setting: 'game_setting',
+    novel_setting: 'novel_setting',
+  })[String(profile ?? '')]
+  return key ? BOOK_TEMPLATES[key] : null
+}
+
+export function templateForProfile(profile, templateKey = null) {
+  const key = String(templateKey ?? '').trim()
+  if (key && BOOK_TEMPLATES[key]) return BOOK_TEMPLATES[key]
+  return profileTemplateFor(profile)
+}
+
+
 export const PANEL_SETTINGS_VERSION = 2
 
 const DEFAULT_PANEL_SETTINGS = Object.freeze({
@@ -50,6 +120,7 @@ const DEFAULT_PANEL_SETTINGS = Object.freeze({
 
   activePromptId: '',
   promptTags: [],
+  bookTemplate: 'general',
 
   /* ── 基础设置（用户 2026-11-25：这四项决定"这本文书怎么长"） ── */
   /** 引用用户原文：条目里要不要写「用户原文：」定位符 */
@@ -119,6 +190,7 @@ const VALIDATORS = {
     ),
   activePromptId: (v) => typeof v === 'string' && v.length <= 40,
   promptTags: isStrArray,
+  bookTemplate: (v) => ['general', 'trpg_rulebook', 'trpg_module', 'game_setting', 'novel_setting'].includes(v),
   citeEnabled: isBool,
   useUserSource: isBool,
   useAiSupplement: isBool,
@@ -278,18 +350,20 @@ function promptLibrary() {
   return {
     defaultPrompt: DEFAULT_TASK_PROMPT,
     tags: PROMPT_TAG_ORDER.map((key) => ({ key, label: PROMPT_TAGS[key].label, text: PROMPT_TAGS[key].text })),
+    templates: Object.values(BOOK_TEMPLATES).map(({ key, label, text }) => ({ key, label, text })),
   }
 }
 
-function composePrompt({ prompt = '', promptTags = [] } = {}) {
+function composePrompt({ prompt = '', promptTags = [], bookTemplate = 'general' } = {}) {
   const user = String(prompt ?? '').trim()
   const tags = Array.isArray(promptTags) ? promptTags.filter((key) => PROMPT_TAGS[key]) : []
+  const template = BOOK_TEMPLATES[bookTemplate]?.text?.trim() ?? ''
   const lines = tags.map((key) => PROMPT_TAGS[key].text).filter((text) => !user.includes(text))
-  if (user === '' && lines.length === 0) return { text: DEFAULT_TASK_PROMPT, source: 'default' }
+  if (template === '' && user === '' && lines.length === 0) return { text: DEFAULT_TASK_PROMPT, source: 'default' }
   // 标签预设附着在默认提示词尾部（而不是把标签单独当完整提示词）。
-  const base = user === '' && lines.length > 0 ? DEFAULT_TASK_PROMPT : ''
+  const base = template || (user === '' && lines.length > 0 ? DEFAULT_TASK_PROMPT : '')
   const text = [base, user, ...lines].filter(Boolean).join('\n')
-  return { text, source: user !== '' ? 'user' : 'tags' }
+  return { text, source: user !== '' ? 'user' : template !== '' ? 'template' : 'tags', template: bookTemplate }
 }
 
 function settingsContract(settings = {}) {

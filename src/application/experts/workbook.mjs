@@ -2579,3 +2579,23 @@ export function readOptimizerFinalization(cwd, handoff) {
     return null
   }
 }
+
+/** 2.2.2 冻结：completer 任务提示（独立补完角色；不授予 canon 写权限）。 */
+export function buildCompleterTaskPrompt({ handoffPath, taskPath = '', runId = null, decisionRef = '', plan = '' } = {}) {
+  return [
+    '你是独立生成角色「世界书设定补完专家」（worldbook-completer）。',
+    '父代理已获得用户明确确认与授权，才启动本次补完；未获得授权时不要假设授权，停下来报告。',
+    `交接包：${handoffPath}`,
+    taskPath ? `任务书：${taskPath}` : '',
+    runId ? `runId：${runId}` : '',
+    decisionRef ? `用户确认/裁决引用：${decisionRef}` : '',
+    plan ? `父代理转达的已批准方向与边界：\n${plan}` : '',
+    '',
+    '工作边界：',
+    '1. 只补用户明确批准的范围；先读交接包、canon、相关证据和用户裁决，不重做优化审计，不更改未批准设定。',
+    '2. 当前只读 canon/来源；可以写草稿（wb_draft_write）或在后续单独授权的范围内创作；不要直接调用 wb_write / wb_move 写 canon。',
+    '3. 不写 setting_graph、不写优化台账/手册、不生成/修改什么冲突提案；不要调用 wb_opt_*，不要调用 wb_expert_start 或任何子代理工具。',
+    '4. 不直接手写 txt/db；如发现方向冲突、证据不足或需要扩大范围，停下说明并交回父代理/用户，不要擅自解释。',
+    '5. 完成后用简短报告说明：批准范围、写入/修改的条目、引用证据、仍待用户确认的未决点。',
+  ].filter(Boolean).join('\n')
+}

@@ -23,7 +23,7 @@ export const suite = {
       t.includes(book, customPrompt, '任务书注入用户提示词正文')
       t.ok(!book.includes('这本文书是给'), '自定义提示词按预期覆盖默认提示词')
       const view = fs.readFileSync(new URL('../../src/interface/client/sections/worldbook-view.js', import.meta.url), 'utf8')
-      t.ok(/summary: '世界书提示词',\s*defaultOpen: false,/.test(view), '客户端提示词卡片默认折叠')
+      t.ok(/summary: `世界书提示词与增强[^`]*`,\s*defaultOpen: false,/.test(view), '客户端提示词卡片默认折叠（2.2.2 保留增强摘要）')
       t.includes(view, '提示词显示框', '客户端提示词显示框存在')
       t.includes(view, '保存设置', '客户端提示词保存按钮存在')
       const client = fs.readFileSync(new URL('../../client.js', import.meta.url), 'utf8')

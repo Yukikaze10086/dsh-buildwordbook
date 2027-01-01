@@ -1,5 +1,5 @@
 {
-  "description": "面板动作：status/list/read/validate/features/groups/locate/revisions/catalog/ai_info/declarations",
+  "description": "面板动作：status/list/read/validate/features/groups/locate/revisions/catalog/ai_info/declarations + 冻结 page/completerGrant",
   "id": "panel-read-surface",
   "normalized": {
     "aiInfo": {

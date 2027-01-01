@@ -169,6 +169,12 @@ textarea.wb-input{height:auto;min-height:92px;resize:vertical;line-height:1.6}
 /* 世界书提示词与增强（2026-12-29 定版）：显示框 → 四种注入预设 → 增强类型下拉（默认折叠） → 确认行 */
 .wb-promptEditor{gap:8px}
 .wb-promptDisplay{min-height:140px;line-height:1.6}
+.wb-enhancementTypes>.wb-ddHead{padding:6px 8px;border:.5px solid var(--dsw-alias-border-l2);border-radius:8px;background-color:var(--dsw-alias-bg-layer-1)}
+.wb-enhancementTypes>.wb-ddBody{padding:6px 2px 0;max-height:none;overflow:visible}
+.wb-enhanceType{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;cursor:pointer;color:var(--dsw-alias-label-primary);font:var(--dsw-font-xxs-12)}
+.wb-enhanceType:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.wb-enhanceType input{flex:none;margin:0}
+.wb-enhanceType.on{color:var(--dsw-alias-state-business-primary);font-weight:600}
 .wb-promptConfirm{margin-top:2px}
 .wb-field{display:flex;flex-direction:column;gap:5px}
 .wb-field+.wb-field{margin-top:10px}
@@ -2106,6 +2112,9 @@ function clearLastFailure() {
       const [promptBusy, setPromptBusy] = React.useState(false)
 
       const [promptName, setPromptName] = React.useState('')
+      const [pagePlanId, setPagePlanId] = React.useState('')
+      const [pagePlanProfile, setPagePlanProfile] = React.useState('trpg_module')
+      const [pageFilter, setPageFilter] = React.useState('')
       const [pageAuditResult, setPageAuditResult] = React.useState(null)
 
       const [worldbook, setWorldbook] = React.useState(null)
@@ -3892,6 +3901,33 @@ function clearLastFailure() {
                 },
                 '查看 apply 计划',
               ),
+              result.delegation?.handoffPath
+                ? h(
+                    'button',
+                    {
+                      className: 'wb-btn',
+                      disabled: busy !== null,
+                      title: '由用户在面板上生成一次性 completer grant；模型不能自报授权',
+                      onClick: async () => {
+                        try {
+                          const data = await send('completerGrant', {
+                            handoffPath: result.delegation.handoffPath,
+                            runId: result.delegation.runId ?? null,
+                            decisionRef: '面板用户点击授权补完专家（一次性授权）',
+                          })
+                          const p = pickPayload(data) ?? data ?? {}
+                          if (data?.ok === false || p?.ok === false || !p.id) setNotice(`生成补完授权失败：${p.error ?? p.message ?? '未知原因'}`)
+                          else setNotice(p.spoken
+                            ? `补完授权已生成：${p.id}；已通知父代理用该 grantId 启动独立 completer。`
+                            : `补完授权已生成：${p.id}；当前没有活跃父代理，请稍后让父代理用该 grantId 启动独立 completer。`)
+                        } catch (error) {
+                          setNotice(`生成补完授权失败：${error?.message ?? error}`)
+                        }
+                      },
+                    },
+                    '授权补完专家',
+                  )
+                : null,
               h(
                 'button',
                 {
@@ -4026,6 +4062,8 @@ function clearLastFailure() {
           ),
         )
       }
+
+
 
       const checkAndCreate = async () => {
         let data = await run('status', { init: true })
@@ -4517,6 +4555,7 @@ function clearLastFailure() {
       const scanButtonLabel =
         busy === 'scan' ? '扫描中…' : busy === 'confirm' ? '提交中…' : listOpen ? tr('提交确认', 'Confirm selection') : hasPendingInventory ? '打开待确认清单' : tr('生成清单', 'Scan sources')
       const checkedSelectable = invEntries.filter((e) => e.selectable !== false && checked[e.id] === true).length
+
       const confirmedSeen = Number.isFinite(result.confirmed) ? result.confirmed : Number.isFinite(live?.confirmed) ? live.confirmed : 0
       const stepDone = {
         check: wsReady,
@@ -5078,7 +5117,9 @@ function clearLastFailure() {
         { value: 'curator', label: '整理专家（curator）' },
         { value: 'optimizer', label: '优化专家（optimizer）' },
         { value: 'source-reader', label: '来源拆块助手（source-reader）' },
+        { value: 'enhancement-page-builder', label: '增强页构建助手（enhancement-page-builder）' },
         { value: 'helper', label: '推演助手（helper）' },
+        { value: 'completer', label: '补完专家（completer）' },
       ]
       const modelScopeRoute = modelScope === 'parent'
         ? modelRoutes?.parent ?? null
@@ -5133,6 +5174,9 @@ function clearLastFailure() {
                 onPick: (value) => setModelRole(value || '__default'),
               })
             : null,
+          modelScopeRoute
+            ? h('div', { className: 'wb-hint' }, `当前${modelScopeLabel}：${modelScopeRoute.provider} / ${modelScopeRoute.model}${modelScopeRoute.reasoningEffort ? `（${modelScopeRoute.reasoningEffort}）` : ''}`)
+            : h('div', { className: 'wb-hint' }, `${modelScopeLabel} 还没有设置模型`),
           modelOptions.length > 0
             ? h(WbDropdown, {
                 value: modelPick || (modelScopeRoute?.provider && modelScopeRoute?.model ? `${modelScopeRoute.provider}::${modelScopeRoute.model}` : modelDefaultKey),
@@ -5147,6 +5191,17 @@ function clearLastFailure() {
           h(
             'div',
             { className: 'wb-modelActions' },
+            h(
+              'button',
+              {
+                className: 'wb-btn',
+                type: 'button',
+                disabled: modelInfoBusy || modelSaving,
+                title: '重新读取 DSH 当前模型、默认模型与可用模型目录',
+                onClick: () => void loadModelInfo(),
+              },
+              modelInfoBusy ? '读取中…' : '刷新模型',
+            ),
             h(
               'button',
               {
@@ -5200,7 +5255,7 @@ function clearLastFailure() {
               modelSaving ? '保存中…' : modelScope === 'parent' ? '切换到父会话' : modelScope === 'child' ? '保存子代理模型' : '保存默认模型',
             ),
           ),
-          h('div', { className: 'wb-hint' }, '选择一个执行模型'),
+          h('div', { className: 'wb-hint' }, '模型目录来自 DSH 接口。默认 = 写入 DSH 默认选择；父会话 = 切换当前会话（下一个模型步骤生效）；专家子代理 = 按角色保存模型路由，新启动的子代理通过 agentOptions 携带。'),
           modelScope === 'default' && modelInfo && modelInfo.canSelectModel === false
             ? h('div', { className: 'wb-hint' }, '当前 DSH 没有提供 agentDefaultModel.saveSelection：可以查看目录，暂不能在此保存默认选择。')
             : null,
@@ -5276,12 +5331,18 @@ function clearLastFailure() {
             busy === 'task' ? '生成并复制中…' : tr('生成并复制指令', 'Generate & copy instruction'),
           ),
         ),
+
       )
 
       const selectedExpertCount = expertList.filter((expert) => Boolean(runExperts[expert.slug ?? expert.role ?? expert.id])).length
-      const promptLib = result.promptLibrary ?? { defaultPrompt: '', tags: [] }
+      const promptLib = result.promptLibrary ?? { defaultPrompt: '', tags: [], templates: [] }
       const promptTags = Array.isArray(effectiveSettings.promptTags) ? effectiveSettings.promptTags : []
       const promptTagMap = new Map((promptLib.tags ?? []).map((tag) => [tag.key, tag]))
+      const promptTemplates = Array.isArray(promptLib.templates) ? promptLib.templates : []
+      const enhancementTypeList = promptTemplates.filter((item) => item.key && item.key !== 'general')
+      const enhancementTypes = Array.isArray(effectiveSettings.enhancementTypes)
+        ? effectiveSettings.enhancementTypes.filter((key) => enhancementTypeList.some((item) => item.key === key))
+        : []
       const savedPromptValue = String(effectiveSettings.prompt ?? '')
       const promptBaseText = promptTouched ? prompt : savedPromptValue
       const displayBase = promptBaseText || promptLib.defaultPrompt || ''
@@ -5354,6 +5415,378 @@ function clearLastFailure() {
           ),
         ),
       )
+      const managedPages = Array.isArray(result.enhancementPages) ? result.enhancementPages : []
+      const pageTasks = Array.isArray(result.pageTasks) ? result.pageTasks : []
+      const visiblePages = pageFilter ? managedPages.filter((page) => (page.pageId ?? page.page_id) === pageFilter) : managedPages
+      const baseProfileOptions = enhancementTypes.length > 0
+        ? enhancementTypes
+        : (Array.isArray(result.pageProfiles) && result.pageProfiles.length > 0
+          ? result.pageProfiles
+          : ['trpg_module', 'trpg_rulebook', 'game_setting', 'novel_setting'])
+      const pageProfileOptions = Array.from(new Set([
+        ...baseProfileOptions,
+        ...managedPages.map((page) => page.profile).filter(Boolean),
+      ]))
+      const pageManagementZone = h(
+        FoldCard,
+        {
+          key: 'pagesCard',
+          className: 'wb-pageCard',
+          summary: `${tr('增强页管理', 'Enhancement pages')} · ${managedPages.length}`,
+          defaultOpen: false,
+          bare: true,
+        },
+        h(
+          'div',
+          { className: 'wb-pageList' },
+          h(
+            'div',
+            { className: 'wb-pagePlanForm', key: 'pagePlan' },
+            h(
+              'div',
+              { className: 'wb-pagePlanRow' },
+              h('input', {
+                className: 'wb-input',
+                placeholder: '新增强页 page_id（例如 trpg-m2）',
+                value: pagePlanId,
+                onChange: (ev) => setPagePlanId(ev.target.value),
+              }),
+              h(WbDropdown, {
+                value: pagePlanProfile,
+                wide: true,
+                options: pageProfileOptions.map((item) => ({ value: item, label: item })),
+                onPick: (id) => setPagePlanProfile(id || 'trpg_module'),
+              }),
+              h(
+                'button',
+                {
+                  className: 'wb-btn primary',
+                  disabled: busy !== null || !pagePlanId.trim(),
+                  onClick: async () => {
+                    const runId = delegation?.runId ?? ''
+                    if (!runId) {
+                      setNotice('还没有活跃运行 runId：请先委托一次任务，再登记增强页构建。')
+                      return
+                    }
+                    try {
+                      const data = await send('page', {
+                        pageAction: 'plan',
+                        runId,
+                        pageId: pagePlanId.trim(),
+                        profile: pagePlanProfile,
+                      })
+                      const p = pickPayload(data) ?? data ?? {}
+                      if (p.ok === false) setNotice(`登记增强页失败：${p.message ?? '未知原因'}`)
+                      else {
+                        setNotice(`已登记增强页 ${pagePlanId.trim()}，等待整理专家启动构建。`)
+                        setPagePlanId('')
+                        await refresh()
+                      }
+                    } catch (error) {
+                      setNotice(`登记增强页失败：${error?.message ?? error}`)
+                    }
+                  },
+                },
+                '登记构建',
+              ),
+            ),
+            h('div', { className: 'wb-hint' }, '登记后由 curator 在运行中启动 page builder；不会自动写基座。'),
+          ),
+          h(
+            'div',
+            { className: 'wb-pageFilter', key: 'pageFilter' },
+            h('span', null, '选择页面'),
+            h(WbDropdown, {
+              value: pageFilter,
+              wide: true,
+              placeholder: '全部增强页',
+              options: [{ value: '', label: `全部增强页（${managedPages.length}）` }, ...managedPages.map((page) => ({ value: page.pageId ?? page.page_id, label: page.title ?? page.pageId ?? page.page_id }))],
+              onPick: (id) => setPageFilter(id || ''),
+            }),
+          ),
+          pageTasks.length > 0
+            ? h(
+              'div',
+              { className: 'wb-pageTaskList', key: 'pageTasks' },
+              h('div', { className: 'wb-pageTaskHead' }, `本次运行 page 任务（${pageTasks.length}）`),
+              ...pageTasks.map((task) => h(
+                'div',
+                { className: 'wb-pageTaskRow', key: task.taskId },
+                h('strong', null, task.pageId ?? task.taskId),
+                h('span', { className: `wb-tag${task.status === 'verified' ? ' new' : ''}` }, task.status),
+                h('span', { className: 'wb-pageTaskMeta' }, `${task.profile ?? '—'}${task.templateKey ? ` · 模板 ${task.templateKey}` : ''}${task.errorCode ? ` · ${task.errorCode}` : ''}`),
+                ['failed', 'stale', 'exhausted'].includes(task.status)
+                  ? h(
+                    'button',
+                    {
+                      className: 'wb-btn',
+                      disabled: busy !== null,
+                      onClick: async () => {
+                        try {
+                          const runId = delegation?.runId ?? ''
+                          if (!runId) {
+                            setNotice('没有活跃运行 runId，无法重试 page 任务。')
+                            return
+                          }
+                          const data = await send('page', { pageAction: 'retryTask', runId, taskId: task.taskId })
+                          const p = pickPayload(data) ?? data ?? {}
+                          if (p.ok === false) setNotice(`重试失败：${p.message ?? '任务状态不允许重试'}`)
+                          else {
+                            setNotice(`page ${task.pageId ?? task.taskId} 已重新置为 pending，等待 curator 调度。`)
+                            await refresh()
+                          }
+                        } catch (error) {
+                          setNotice(`重试失败：${error?.message ?? error}`)
+                        }
+                      },
+                    },
+                    '重试',
+                  )
+                  : null,
+                ['pending', 'failed', 'stale', 'exhausted'].includes(task.status)
+                  ? h(
+                    'button',
+                    {
+                      className: 'wb-btn primary',
+                      disabled: busy !== null,
+                      onClick: async () => {
+                        try {
+                          const runId = delegation?.runId ?? ''
+                          if (!runId) {
+                            setNotice('没有活跃运行 runId，无法请求启动。')
+                            return
+                          }
+                          if (['failed', 'stale', 'exhausted'].includes(task.status)) {
+                            const retryData = await send('page', { pageAction: 'retryTask', runId, taskId: task.taskId })
+                            const retryPayload = pickPayload(retryData) ?? retryData ?? {}
+                            if (retryPayload.ok === false) {
+                              setNotice(`重试失败：${retryPayload.message ?? retryPayload.reason ?? '任务状态不允许重试'}`)
+                              return
+                            }
+                          }
+                          const data = await send('page', { pageAction: 'requestBuild', runId, pageId: task.pageId })
+                          const p = pickPayload(data) ?? data ?? {}
+                          if (p.ok === false) setNotice(`请求启动失败：${p.message ?? p.reason ?? '当前没有活跃父代理'}`)
+                          else setNotice(`已请求父代理/curator 启动 page ${task.pageId} 的构建。`)
+                        } catch (error) {
+                          setNotice(`请求启动失败：${error?.message ?? error}`)
+                        }
+                      },
+                    },
+                    ['failed', 'stale', 'exhausted'].includes(task.status) ? '重试并启动' : '启动构建',
+                  )
+                  : null,
+              )),
+            )
+            : null,
+          h(
+            'div',
+            { className: 'wb-actions', key: 'pageAudit' },
+            h(
+              'button',
+              {
+                className: 'wb-btn',
+                disabled: busy !== null,
+                onClick: async () => {
+                  try {
+                    const data = await send('page', { pageAction: 'audit' })
+                    const p = pickPayload(data) ?? data ?? {}
+                    setPageAuditResult({
+                      ok: p.ok !== false,
+                      pages: Array.isArray(p.pages) ? p.pages : [],
+                      sharedBaseRefs: Array.isArray(p.sharedBaseRefs) ? p.sharedBaseRefs : [],
+                      errors: Array.isArray(p.errors) ? p.errors : [],
+                      warnings: Array.isArray(p.warnings) ? p.warnings : [],
+                    })
+                    if (p.ok === false) setNotice(`跨页审计发现问题：${(p.errors ?? [])[0] ?? p.message ?? '未知原因'}`)
+                    else setNotice(`跨页审计通过：${p.pages?.length ?? 0} 个正式页，${p.sharedBaseRefs?.length ?? 0} 组共享基座引用。`)
+                  } catch (error) {
+                    setPageAuditResult(null)
+                    setNotice(`跨页审计失败：${error?.message ?? error}`)
+                  }
+                },
+              },
+            '跨页审计',
+          ),
+          pageAuditResult
+            ? h(
+              'div',
+              { className: `wb-pageAuditResult${pageAuditResult.ok ? '' : ' bad'}`, key: 'pageAuditResult' },
+              h('strong', null, pageAuditResult.ok ? '最近跨页审计：通过' : '最近跨页审计：发现问题'),
+              h('span', { className: 'wb-pageTaskMeta' }, `正式页 ${pageAuditResult.pages.length} · 共享基座引用 ${pageAuditResult.sharedBaseRefs.length} · 警告 ${pageAuditResult.warnings.length}`),
+              pageAuditResult.errors.length ? h('ul', { className: 'wb-pageAuditList' }, pageAuditResult.errors.slice(0, 8).map((line, index) => h('li', { key: index }, line))) : null,
+              pageAuditResult.warnings.length ? h('div', { className: 'wb-hint' }, `警告：${pageAuditResult.warnings.slice(0, 3).join('；')}`) : null,
+            )
+            : null,
+          ),
+          visiblePages.length > 0
+            ? visiblePages.map((page) => h(
+              'div',
+              { className: 'wb-pageItem', key: page.pageId ?? page.page_id },
+              h(
+                'div',
+                { className: 'wb-pageHead' },
+                h('strong', null, page.title ?? page.pageId ?? page.page_id),
+                h('span', { className: `wb-tag${page.status === 'final' ? ' new' : ''}` }, page.status === 'final' ? '已定稿' : '草稿'),
+                page.profile ? h('span', { className: 'wb-tag' }, page.profile) : null,
+              ),
+              h(
+                'div',
+                { className: 'wb-pageMeta' },
+                `${page.pageId ?? page.page_id}${page.revision > 1 ? ` · rev ${page.revision}` : ''} · 条目 ${page.entries ?? 0}${page.templateKey ? ` · 模板 ${page.templateKey}` : ''}${page.hasDraft && page.hasFinal ? ' · 有新草稿待审' : ''}`,
+              ),
+              (page.hasDraft || !page.hasFinal)
+                ? h(
+                  'label',
+                  { className: 'wb-pageTemplate' },
+                  h('span', null, '页面模板'),
+                  h(WbDropdown, {
+                    value: page.templateKey ?? '',
+                    wide: true,
+                    placeholder: '按 profile 默认',
+                    options: [{ value: '', label: '按 profile 默认' }, ...promptTemplates.map((item) => ({ value: item.key, label: item.label }))],
+                    onPick: async (id) => {
+                        try {
+                          const data = await send('page', { pageId: page.pageId ?? page.page_id, pageAction: 'setTemplate', templateKey: id || null })
+                          const p = pickPayload(data) ?? data ?? {}
+                          if (p.ok === false) setNotice(`设置页面模板失败：${p.message ?? '未知原因'}`)
+                          else {
+                            setNotice(`页面 ${page.pageId ?? page.page_id} 模板已更新。`)
+                            await refresh()
+                          }
+                        } catch (error) {
+                          setNotice(`设置页面模板失败：${error?.message ?? error}`)
+                        }
+                    },
+                  }),
+                )
+                : null,
+              (page.hasDraft || !page.hasFinal) && Array.isArray(page.entryList) && page.entryList.length > 0
+                ? h(
+                  Fold,
+                  { key: 'pageEntries', summary: `条目可见性（${page.entryList.length}）`, style: { marginTop: '6px' } },
+                  h(
+                    'div',
+                    { className: 'wb-pageEntryList' },
+                    page.entryList.map((entry, index) => h(
+                      'div',
+                      { className: 'wb-pageEntryRow', key: entry.id ?? index },
+                      h('span', { className: 'wb-pageEntryName' }, entry.title || entry.id || '未命名'),
+                      h(WbDropdown, {
+                        value: entry.visibility ?? '',
+                        options: (page.visibilityOptions ?? []).map((item) => ({ value: item, label: item })),
+                        onPick: async (id) => {
+                          try {
+                            const data = await send('page', { pageId: page.pageId ?? page.page_id, pageAction: 'setVisibility', entryId: entry.id, visibility: id })
+                            const p = pickPayload(data) ?? data ?? {}
+                            if (p.ok === false) setNotice(`设置可见性失败：${p.message ?? '未知原因'}`)
+                            else {
+                              setNotice(`条目可见性已更新为 ${id}。`)
+                              await refresh()
+                            }
+                          } catch (error) {
+                            setNotice(`设置可见性失败：${error?.message ?? error}`)
+                          }
+                        },
+                      }),
+                      h(
+                        'details',
+                        { className: 'wb-pageEntryEdit', key: `edit-${entry.id ?? index}`, style: { flexBasis: '100%' } },
+                        h('summary', null, '编辑正文'),
+                        h('textarea', {
+                          className: 'wb-input',
+                          defaultValue: entry.content ?? '',
+                          onBlur: async (ev) => {
+                            const next = String(ev.target.value ?? '').trim()
+                            if (!next || next === String(entry.content ?? '').trim()) return
+                            try {
+                              const data = await send('page', {
+                                pageId: page.pageId ?? page.page_id,
+                                pageAction: 'setEntryContent',
+                                entryId: entry.id,
+                                content: next,
+                              })
+                              const p = pickPayload(data) ?? data ?? {}
+                              if (p.ok === false) setNotice(`保存条目正文失败：${p.message ?? '未知原因'}`)
+                              else {
+                                setNotice('条目正文已更新。')
+                                await refresh()
+                              }
+                            } catch (error) {
+                              setNotice(`保存条目正文失败：${error?.message ?? error}`)
+                            }
+                          },
+                        }),
+                      ),
+                    )),
+                  ),
+                )
+                : null,
+              h(
+                'div',
+                { className: 'wb-actions', key: 'pageActions' },
+                h(
+                  'button',
+                  {
+                    className: 'wb-btn',
+                    disabled: busy !== null,
+                    onClick: async () => {
+                      try {
+                        const data = await send('page', { pageId: page.pageId ?? page.page_id, pageAction: 'validate' })
+                        const p = pickPayload(data) ?? data ?? {}
+                        setNotice(p.ok === false ? `增强页校验未通过：${(p.errors ?? [])[0] ?? p.message ?? '未知原因'}` : '增强页校验通过。')
+                      } catch (error) {
+                        setNotice(`增强页校验失败：${error?.message ?? error}`)
+                      }
+                    },
+                  },
+                  '校验',
+                ),
+                !page.hasFinal
+                  ? h(
+                    'button',
+                    {
+                      className: 'wb-btn primary',
+                      disabled: busy !== null,
+                      onClick: async () => {
+                        try {
+                          const data = await send('page', { pageId: page.pageId ?? page.page_id, pageAction: 'finalize' })
+                          const p = pickPayload(data) ?? data ?? {}
+                          if (p.ok === false) setNotice(`增强页定稿被阻止：${(p.errors ?? [])[0] ?? p.message ?? '未知原因'}`)
+                          else {
+                            setNotice('增强页已定稿。')
+                            await refresh()
+                          }
+                        } catch (error) {
+                          setNotice(`增强页定稿失败：${error?.message ?? error}`)
+                        }
+                      },
+                    },
+                    '定稿',
+                  )
+                  : h(
+                    'button',
+                    {
+                      className: 'wb-btn',
+                      disabled: busy !== null,
+                      onClick: async () => {
+                        try {
+                          const data = await send('page', { pageId: page.pageId ?? page.page_id, pageAction: 'revisions' })
+                          const p = pickPayload(data) ?? data ?? {}
+                          const history = Array.isArray(p.history) ? p.history : []
+                          setNotice(`增强页 ${page.pageId ?? page.page_id} 历史版本：${history.length} 个。`)
+                        } catch (error) {
+                          setNotice(`读取增强页历史失败：${error?.message ?? error}`)
+                        }
+                      },
+                    },
+                    '历史',
+                  ),
+              ),
+            ))
+            : h('div', { className: 'wb-hint' }, managedPages.length > 0 ? '当前选择没有匹配的增强页。' : '还没有增强页。增强页由整理专家通过 page 任务构建，初稿/正式页状态会出现在这里。'),
+        ),
+      )
       const promptZone = h(
         'div',
         { key: 'promptCard', className: 'wb-promptEditor', style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
@@ -5399,6 +5832,38 @@ function clearLastFailure() {
           )),
         ),
         h(
+          'details',
+          { key: 'enhancementTypes', className: 'wb-dd wb-details wb-enhancementTypes' },
+          h(
+            'summary',
+            { className: 'wb-ddHead' },
+            h('span', { className: 'wb-ddValue' }, `世界书增强类型${enhancementTypes.length ? `（已选 ${enhancementTypes.length}）` : '（未选）'}`),
+            h('span', { className: 'wb-ddChev' }),
+          ),
+          h(
+            'div',
+            { className: 'wb-ddBody' },
+            ...enhancementTypeList.map((item) => h(
+              'label',
+              { className: `wb-enhanceType${enhancementTypes.includes(item.key) ? ' on' : ''}`, key: item.key, title: item.text },
+              h('input', {
+                type: 'checkbox',
+                checked: enhancementTypes.includes(item.key),
+                disabled: promptLocked,
+                onChange: () => {
+                  const next = enhancementTypes.includes(item.key)
+                    ? enhancementTypes.filter((key) => key !== item.key)
+                    : [...enhancementTypes, item.key]
+                  setLocalSettings((prev) => ({ ...prev, enhancementTypes: next }))
+                },
+              }),
+              h('span', null, item.label),
+            )),
+            h('div', { className: 'wb-hint' }, '勾选本次要产出的增强类型；不勾选 = 通用世界书（只用默认提示词 + 契约）。'),
+            pageManagementZone,
+          ),
+        ),
+        h(
           'div',
           { className: 'wb-toolbar wb-promptConfirm', key: 'promptConfirm', style: { marginTop: '2px' } },
           h(
@@ -5406,7 +5871,7 @@ function clearLastFailure() {
             {
               className: 'wb-btn',
               disabled: promptLocked,
-              title: '清空本页的提示词与注入片段（不影响其他设置页）',
+              title: '清空本页的提示词、注入片段与增强类型（不影响其他设置页）',
               onClick: async () => {
                 if (promptLocked) return
                 const beforeSettings = localSettings
@@ -5415,10 +5880,10 @@ function clearLastFailure() {
                 setPromptBusy(true)
                 setPrompt('')
                 setPromptTouched(false)
-                setLocalSettings((prev) => ({ ...prev, prompt: '', promptTags: [] }))
+                setLocalSettings((prev) => ({ ...prev, prompt: '', promptTags: [], enhancementTypes: [] }))
                 try {
-                  const p = await sendPromptPagePatch({ prompt: '', promptTags: [] }, { removeWorkspaceFile: true })
-                  if (p) setNotice(`已清空本页设置（提示词回到默认提示词）。${p.promptSettingsFileRemoved ? '已移除工作区的提示词设置.json。' : ''}`)
+                  const p = await sendPromptPagePatch({ prompt: '', promptTags: [], enhancementTypes: [] }, { removeWorkspaceFile: true })
+                  if (p) setNotice(`已清空本页设置（提示词回到默认提示词，增强类型已取消）。${p.promptSettingsFileRemoved ? '已移除工作区的提示词设置.json。' : ''}`)
                   else { setLocalSettings(beforeSettings); setPrompt(beforePrompt); setPromptTouched(beforeTouched) }
                 } finally { setPromptBusy(false) }
               },
@@ -5430,7 +5895,7 @@ function clearLastFailure() {
             {
               className: 'wb-btn',
               disabled: promptLocked,
-              title: '恢复默认提示词与注入片段',
+              title: '恢复默认提示词、注入片段与增强类型',
               onClick: async () => {
                 if (promptLocked) return
                 const beforeSettings = localSettings
@@ -5439,9 +5904,9 @@ function clearLastFailure() {
                 setPromptBusy(true)
                 setPrompt('')
                 setPromptTouched(false)
-                setLocalSettings((prev) => ({ ...prev, prompt: '', promptTags: [] }))
+                setLocalSettings((prev) => ({ ...prev, prompt: '', promptTags: [], enhancementTypes: [], bookTemplate: 'general' }))
                 try {
-                  const p = await sendPromptPagePatch({ prompt: '', promptTags: [] }, { removeWorkspaceFile: true })
+                  const p = await sendPromptPagePatch({ prompt: '', promptTags: [], enhancementTypes: [], bookTemplate: 'general' }, { removeWorkspaceFile: true })
                   if (p) setNotice(`已恢复默认设置。${p.promptSettingsFileRemoved ? '已移除工作区的提示词设置.json。' : ''}`)
                   else { setLocalSettings(beforeSettings); setPrompt(beforePrompt); setPromptTouched(beforeTouched) }
                 } finally { setPromptBusy(false) }
@@ -5461,7 +5926,7 @@ function clearLastFailure() {
                 try {
                   const userPrompt = promptTouched ? prompt : savedPromptValue
                   const p = await sendPromptPagePatch(
-                    { prompt: userPrompt, promptTags },
+                    { prompt: userPrompt, promptTags, enhancementTypes },
                     { writeWorkspaceFile: true },
                   )
                   if (!p) return
@@ -5482,7 +5947,7 @@ function clearLastFailure() {
         {
           key: 'promptPageCard',
           className: 'wb-promptCard',
-          summary: '世界书提示词',
+          summary: `世界书提示词与增强 · 增强类型 ${enhancementTypes.length} · 增强页 ${managedPages.length}`,
           defaultOpen: false,
         },
         promptZone,
@@ -5491,14 +5956,6 @@ function clearLastFailure() {
       const hostActive = Array.isArray(hostMonitor?.active) ? hostMonitor.active : []
       const hostHistory = Array.isArray(hostMonitor?.history) ? hostMonitor.history : []
       const precheck = result.precheck && typeof result.precheck === 'object' ? result.precheck : null
-      const hostActiveRows = hostActive.map((item) => h(
-        'div',
-        { className: 'wb-hostRow', key: `${item.sessionId ?? ''}:${item.messageId ?? ''}` },
-        h('strong', null, item.role ?? item.tierLabel ?? item.mode ?? '任务'),
-        h('span', { className: `wb-tag${item.delivered ? ' new' : ''}` }, item.delivered ? '已交付' : '监控中'),
-        h('span', { className: 'wb-hostMeta' }, `${item.expertsLabel || (Array.isArray(item.experts) ? item.experts.join(' / ') : typeof item.experts === 'string' ? item.experts : '') || '—'} · 工具 ${item.toolCount ?? 0}`),
-      ))
-
       // 系统审计卡（只读）：聚合当前 status 中已有的专家/权限/恢复/冲突事件，不替代诊断日志。
       const auditNativeAccess = result.auditNativeAccess && typeof result.auditNativeAccess === 'object' ? result.auditNativeAccess : null
       const auditDelegation = result.auditDelegation && typeof result.auditDelegation === 'object' ? result.auditDelegation : null
@@ -5548,6 +6005,13 @@ function clearLastFailure() {
       if (declarationItemsForAudit.length > 0) {
         systemAuditRows.push(`声明意图：共 ${declarationItemsForAudit.length} 条 · 待确认/待处理 ${declarationPending} 条`)
       }
+      const hostActiveRows = hostActive.map((item) => h(
+        'div',
+        { className: 'wb-hostRow', key: `${item.sessionId ?? ''}:${item.messageId ?? ''}` },
+        h('strong', null, item.role ?? item.tierLabel ?? item.mode ?? '任务'),
+        h('span', { className: `wb-tag${item.delivered ? ' new' : ''}` }, item.delivered ? '已交付' : '监控中'),
+        h('span', { className: 'wb-hostMeta' }, `${item.expertsLabel || (Array.isArray(item.experts) ? item.experts.join(' / ') : typeof item.experts === 'string' ? item.experts : '') || '—'} · 工具 ${item.toolCount ?? 0}`),
+      ))
       const systemAuditZone = systemAuditRows.length === 0 ? null : h(
         FoldCard,
         {
@@ -5565,6 +6029,7 @@ function clearLastFailure() {
           hostMonitor && hostActive.length === 0 ? h('div', { className: 'wb-hint' }, '当前没有活跃的 Host 监控条目。') : null,
         ),
       )
+
 
       zones.push(
         h(
@@ -6186,6 +6651,7 @@ function clearLastFailure() {
           ),
         )
       }
+
       const auditBrief = (value) => {
         if (value == null) return ''
         if (typeof value === 'string') return value
@@ -6248,6 +6714,7 @@ function clearLastFailure() {
         const picked = adjudicationPick[item.id]
         return Boolean(picked?.option) && (!adjudicationNeedsNote(item, picked.option) || String(picked.note ?? '').trim() !== '')
       })
+
       let adjudicationZone = null
       if (optLedger && openAdjudicationItems.length > 0) {
         adjudicationZone = (
@@ -6272,8 +6739,8 @@ function clearLastFailure() {
                   'div',
                   { className: 'wb-adjChoices' },
                   ...adjudicationChoicesOf(item).map((choice) => {
-                    const picked = adjudicationPick[item.id] ?? {}
                     const shown = choice.letter ? `${choice.letter} · ${choice.label}` : choice.label
+                    const picked = adjudicationPick[item.id] ?? {}
                     return h(
                       'label',
                       { className: `wb-adjChoice${picked.option === choice.id ? ' on' : ''}`, key: choice.id },
@@ -6477,8 +6944,8 @@ function clearLastFailure() {
                         'div',
                         { className: 'wb-adjChoices' },
                         ...adjudicationChoicesOf(item).map((choice) => {
-                          const picked = adjudicationPick[item.id] ?? {}
                           const shown = choice.letter ? `${choice.letter} · ${choice.label}` : choice.label
+                          const picked = adjudicationPick[item.id] ?? {}
                           return h(
                             'label',
                             { className: `wb-adjChoice${picked.option === choice.id ? ' on' : ''}`, key: choice.id },

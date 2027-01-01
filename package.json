@@ -1,6 +1,6 @@
 {
   "name": "dsh-buildwordbook",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "DeepSeek Harness plugin: a traceable worldbook workspace where plain-text setting entries are the only source of truth — 20 wb_* tools in four families (read / write / maintain / generate), a revision ledger, groups, a knowledge graph, on-demand brief injection, a single-file publish bundle, and a panel that can speak into the current session under its own worldbook identity.",
   "type": "module",
   "license": "AGPL-3.0-or-later",

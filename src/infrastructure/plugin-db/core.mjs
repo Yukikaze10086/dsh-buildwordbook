@@ -313,6 +313,20 @@ CREATE TABLE IF NOT EXISTS optimizer_signals (
 CREATE INDEX IF NOT EXISTS idx_pdb_optimizer_signals_pending
   ON optimizer_signals(status, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS completer_grants (
+  id TEXT PRIMARY KEY,
+  workspace_id TEXT NOT NULL,
+  run_id TEXT,
+  session_id TEXT,
+  handoff_path TEXT NOT NULL,
+  decision_ref TEXT NOT NULL,
+  scope_json TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  consumed_at TEXT,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS apply_grants (
   id TEXT PRIMARY KEY,
   workspace_id TEXT NOT NULL,
@@ -660,7 +674,6 @@ export function ensurePluginSchema(db, { now = null } = {}) {
         throw wbError(CODES.SCHEMA_TOO_OLD, `插件控制面数据库版本 ${version} 无法迁移。`)
       }
       ensureUsageV3Columns(db)
-      db.exec('DROP TABLE IF EXISTS completer_grants')
       if (version && version < 4) {
         for (const legacyTable of ['idempotency_keys', 'service_groups', 'settings']) {
           db.exec(`DROP TABLE IF EXISTS ${legacyTable}`)

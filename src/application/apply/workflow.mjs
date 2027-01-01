@@ -1,11 +1,12 @@
 // 受控 apply（2026-12-26）：用户裁决后的整批写回。
 //
-// 边界：只写已裁决且带 applyOptions 的已有 entry；不写未裁决条目，
+// 边界：只写已裁决且带 applyOptions 的 page_entry / 已有 entry；不写未裁决条目，
 // 不自动生成 patch；基座写入复用 commitEntry 的锁/票/baseRev/审计。
 // grant 是一次性的，由插件控制面数据库保存；批次失败整批回滚。
 
 import { CODES, wbError } from '../../kernel/index.mjs'
 import { portOf } from '../../ports/index.mjs'
+import { baseSnapshotDigest, enhancementRootOf, pageDraftPaths, validatePageData } from '../pages/index.mjs'
 import { outlineOf } from '../../domain/entries/index.mjs'
 import { buildApplyPlan } from './adjudication.mjs'
 import { syncOptimizerCompletion } from '../experts/index.mjs'
@@ -23,6 +24,7 @@ const {
 } = pluginDb
 import { pluginDataDir } from '../../domain/runtime/index.mjs'
 
+const PAGE_OPS = new Set(['set_content', 'set_visibility', 'set_title'])
 const ENTRY_OPS = new Set(['replace_content', 'append_section'])
 const APPLY_TTL_MS = 10 * 60 * 1000
 
@@ -44,6 +46,14 @@ function sha256Hex(value, hashPort) {
   return hashPort.sha256(value)
 }
 
+function entryHashOf(entry, hashPort) {
+  return `sha256:${sha256Hex(JSON.stringify(entry ?? {}), hashPort)}`
+}
+
+function atomicJson(file, data, fsPort) {
+  fsPort.writeJsonAtomic(file, data)
+}
+
 function resolveInside(cwd, rel, label, fsPort) {
   const raw = String(rel ?? '').trim()
   if (!raw) throw wbError(CODES.INVALID_CONTENT, `${label} 不能为空`)
@@ -63,6 +73,15 @@ function readLedger(cwd, ledgerPath, ports) {
   let ledger
   try { ledger = JSON.parse(raw.toString('utf8')) } catch { throw wbError(CODES.INVALID_CONTENT, '优化台账不是合法 JSON。') }
   return { ledger, raw, rel: resolved.rel, abs: resolved.abs, sha256: sha256Hex(raw, hashPort) }
+}
+
+function validatePageOps(ops) {
+  if (!Array.isArray(ops) || ops.length === 0) return 'page_entry 至少需要一个 op'
+  for (const op of ops) {
+    if (!op || typeof op !== 'object' || !PAGE_OPS.has(op.op)) return `不支持的 page_entry op：${op?.op ?? '(空)'}`
+    if (typeof op.value !== 'string' || !op.value.trim()) return `page_entry ${op.op} 需要非空字符串 value`
+  }
+  return null
 }
 
 function validateEntryOps(ops) {
@@ -110,6 +129,21 @@ export function buildApplyPreview({ context, ledgerPath, runId = null } = {}) {
     if (!source || !Array.isArray(item.applyTargets)) return item
     const targets = item.applyTargets.map((target) => {
       try {
+        if (target.kind === 'page_entry') {
+          const file = pageFinalPath(context, String(target.pageId))
+          if (!fsPortOf(context).existsSync(file)) return { ...target, previewError: '正式页不存在' }
+          const data = JSON.parse(fsPortOf(context).readFileSync(file, 'utf8'))
+          const entry = (data.entries ?? []).find((row) => String(row?.id ?? '') === String(target.entryId))
+          if (!entry) return { ...target, previewError: 'entry 不存在' }
+          const before = { title: entry.title ?? '', content: entry.content ?? '', visibility: entry.visibility ?? '' }
+          const after = { ...before }
+          for (const op of target.ops ?? []) {
+            if (op.op === 'set_content') after.content = op.value
+            else if (op.op === 'set_title') after.title = op.value
+            else if (op.op === 'set_visibility') after.visibility = op.value
+          }
+          return { ...target, preview: { before, after, diff: lineDiff(before.content, after.content), titleDiff: lineDiff(before.title, after.title) } }
+        }
         if (target.kind === 'entry') {
           if (!context.db) return { ...target, previewError: '缺少数据库连接' }
           const row = context.db.prepare('SELECT file FROM entries WHERE sid = ? AND group_id = ? AND deleted_at IS NULL').get(String(target.sid), String(context.groupId))
@@ -154,7 +188,12 @@ export function collectApplyItems(ledger) {
     }
     const itemErrors = []
     for (const target of patch.targets) {
-      if (target?.kind === 'entry') {
+      if (target?.kind === 'page_entry') {
+        if (!target.pageId || !target.entryId) itemErrors.push('page_entry 需要 pageId / entryId')
+        if (!Number.isInteger(Number(target.expected?.pageRevision)) || Number(target.expected?.pageRevision) < 1) itemErrors.push('page_entry 需要 expected.pageRevision')
+        const opError = validatePageOps(target.ops)
+        if (opError) itemErrors.push(`${target.entryId ?? '(entry)'}: ${opError}`)
+      } else if (target?.kind === 'entry') {
         if (!target.sid) itemErrors.push('entry target 需要 sid')
         const baseRev = target.expected?.baseRev ?? target.baseRev
         if (!Number.isInteger(Number(baseRev)) || Number(baseRev) < 1) itemErrors.push('entry target 需要 expected.baseRev')
@@ -173,8 +212,8 @@ export function collectApplyItems(ledger) {
 export function applyScope() {
   return {
     version: 1,
-    targetKinds: ['entry'],
-    ops: [...ENTRY_OPS],
+    targetKinds: ['page_entry', 'entry'],
+    ops: [...PAGE_OPS, ...ENTRY_OPS],
     baseEntries: true,
     wholeBatchRollback: true,
   }
@@ -222,6 +261,11 @@ export function createApplyGrantFromLedger({ context, ledgerPath, runId = null, 
   } finally {
     closePluginDb(db)
   }
+}
+
+function pageFinalPath(context, pageId) {
+  pageDraftPaths(context, pageId) // 复用 page id 校验
+  return fsPortOf(context).join(enhancementRootOf(context), pageId, 'page.json')
 }
 
 function snapshotFile(file, fsPort) {
@@ -311,24 +355,59 @@ export function executeApplyGrant({ context, grantId, sessionId = null, now = nu
     for (const entry of ready) {
       if (String(options[String(entry.item.id)] ?? '') !== String(entry.option)) throw wbError(CODES.INVALID_CONTENT, `grant 选项与台账不一致：${entry.item.id}`)
     }
-    // 先全量验证，再写任何文件。
+    // 先全量验证，再写任何文件；page_entry 与 entry 分开处理。
+    const pages = new Map()
     const baseTargets = []
     for (const entry of ready) {
       for (const target of entry.patch.targets) {
-        if (target.kind !== 'entry') throw wbError(CODES.INVALID_CONTENT, `不支持的 target kind：${target.kind}`)
-        const baseRev = Number(target.expected?.baseRev ?? target.baseRev)
-        if (!context.db) throw wbError(CODES.INTERNAL_ERROR, 'entry apply 需要数据库连接')
-        const row = context.db.prepare(
-          'SELECT sid, current_rev, file FROM entries WHERE sid = ? AND group_id = ? AND deleted_at IS NULL',
-        ).get(String(target.sid), String(context.groupId))
-        if (!row) throw wbError(CODES.NOT_FOUND, `基座条目不存在：${target.sid}`)
-        if (Number(row.current_rev) !== baseRev) throw wbError(CODES.REV_CONFLICT, `条目 ${target.sid} 当前 rev=${row.current_rev}，与 expected=${baseRev} 不一致`)
-        const file = fsPortOf(context).resolve(context.paths.docs, row.file)
-        if (!fsPortOf(context).existsSync(file)) throw wbError(CODES.NOT_FOUND, `基座条目文件不存在：${row.file}`)
-        const oldText = fsPortOf(context).readFileSync(file, 'utf8')
-        const op = target.ops[0]
-        baseTargets.push({ entry, target, option: entry.option, sid: String(target.sid), baseRev, row, file, oldText, op })
+        if (target.kind === 'entry') {
+          const baseRev = Number(target.expected?.baseRev ?? target.baseRev)
+          if (!context.db) throw wbError(CODES.INTERNAL_ERROR, 'entry apply 需要数据库连接')
+          const row = context.db.prepare(
+            'SELECT sid, current_rev, file FROM entries WHERE sid = ? AND group_id = ? AND deleted_at IS NULL',
+          ).get(String(target.sid), String(context.groupId))
+          if (!row) throw wbError(CODES.NOT_FOUND, `基座条目不存在：${target.sid}`)
+          if (Number(row.current_rev) !== baseRev) throw wbError(CODES.REV_CONFLICT, `条目 ${target.sid} 当前 rev=${row.current_rev}，与 expected=${baseRev} 不一致`)
+          const file = fsPortOf(context).resolve(context.paths.docs, row.file)
+          if (!fsPortOf(context).existsSync(file)) throw wbError(CODES.NOT_FOUND, `基座条目文件不存在：${row.file}`)
+          const oldText = fsPortOf(context).readFileSync(file, 'utf8')
+          const op = target.ops[0]
+          baseTargets.push({ entry, target, option: entry.option, sid: String(target.sid), baseRev, row, file, oldText, op })
+          continue
+        }
+        if (target.kind !== 'page_entry') throw wbError(CODES.INVALID_CONTENT, `不支持的 target kind：${target.kind}`)
+        const pageId = String(target.pageId)
+        const file = pageFinalPath(context, pageId)
+        if (!fsPortOf(context).existsSync(file)) throw wbError(CODES.NOT_FOUND, `目标正式增强页不存在：${pageId}`)
+        let page = pages.get(pageId)
+        if (!page) {
+          let data
+          try { data = JSON.parse(fsPortOf(context).readFileSync(file, 'utf8')) } catch { throw wbError(CODES.INVALID_CONTENT, `目标增强页无法解析：${pageId}`) }
+          if (data?.status !== 'final') throw wbError(CODES.INVALID_CONTENT, `目标不是正式增强页：${pageId}`)
+          const revision = Number(data.revision ?? 1)
+          if (revision !== Number(target.expected.pageRevision)) throw wbError(CODES.REV_CONFLICT, `page ${pageId} 当前 revision=${revision}，与 expected=${target.expected.pageRevision} 不一致`)
+          page = { pageId, file, original: data, data: JSON.parse(JSON.stringify(data)), expectedRevision: revision, touchedEntries: new Set() }
+          pages.set(pageId, page)
+        } else if (page.expectedRevision !== Number(target.expected.pageRevision)) {
+          throw wbError(CODES.REV_CONFLICT, `page ${pageId} 的多个 target expected revision 不一致`)
+        }
+        const pageEntry = (page.data.entries ?? []).find((item) => String(item?.id ?? '') === String(target.entryId))
+        if (!pageEntry) throw wbError(CODES.NOT_FOUND, `page ${pageId} 不存在 entry：${target.entryId}`)
+        const expectedHash = target.expected?.entryHash ? String(target.expected.entryHash) : null
+        if (expectedHash && expectedHash !== entryHashOf(pageEntry, hashPortOf(context))) throw wbError(CODES.REV_CONFLICT, `page ${pageId} ${target.entryId} 内容 hash 与 expected 不一致`)
+        page.touchedEntries.add(String(target.entryId))
+        for (const op of target.ops) {
+          if (op.op === 'set_content') pageEntry.content = op.value
+          else if (op.op === 'set_title') pageEntry.title = op.value
+          else if (op.op === 'set_visibility') pageEntry.visibility = op.value
+        }
       }
+    }
+    // 合同校验（base_snapshot / visibility / source_refs 等）。
+    for (const page of pages.values()) {
+      const validation = validatePageData(context, page.pageId, page.data, { forFinalize: true })
+      if (!validation.ok) throw wbError(CODES.INVALID_CONTENT, `page ${page.pageId} 校验失败：${(validation.errors ?? []).slice(0, 4).join('；')}`)
+      page.validation = validation
     }
     // 消费 grant 与创建批次在同一事务内；一个 grant 只允许一个批次，崩溃不会留下“已消费无 batch”。
     const started = startApplyBatch(db, { grantId: grant.id, ledgerPath: ledger.rel, ledgerSha256: ledger.sha256, createdBy: 'panel-user', now })
@@ -336,11 +415,58 @@ export function executeApplyGrant({ context, grantId, sessionId = null, now = nu
     // 写文件：保存原页面与目标 revision 归档；任一步失败整批恢复。
     // D4：在第一次写盘前把整批计划（每目标 before/after/阶段）落到插件数据目录；中断后 status 可检出。
     const journalTargets = []
+    for (const page of pages.values()) {
+      const revisionDir = fsPortOf(context).join(fsPortOf(context).dirname(page.file), 'revisions')
+      const archive = fsPortOf(context).join(revisionDir, `page-${String(page.expectedRevision).padStart(4, '0')}.json`)
+      const pageSnap = snapshotFile(page.file, fsPortOf(context))
+      const archiveSnap = snapshotFile(archive, fsPortOf(context))
+      snapshots.push({ file: page.file, snapshot: pageSnap })
+      snapshots.push({ file: archive, snapshot: archiveSnap })
+      const beforeText = (snap) => (snap.exists && snap.content ? snap.content.toString('utf8') : null)
+      journalTargets.push({ kind: 'file', target: page.file, label: `page:${page.pageId}`, before: beforeText(pageSnap), beforeExists: pageSnap.exists, beforeHash: pageSnap.exists ? sha256Hex(pageSnap.content, hashPortOf(context)) : null, after: null, stage: 'pending' })
+      journalTargets.push({ kind: 'file', target: archive, label: `archive:${page.pageId}`, before: beforeText(archiveSnap), beforeExists: archiveSnap.exists, beforeHash: archiveSnap.exists ? sha256Hex(archiveSnap.content, hashPortOf(context)) : null, after: null, stage: 'pending' })
+    }
     for (const base of baseTargets) {
       journalTargets.push({ kind: 'entry', target: base.file, label: `entry:${base.sid}`, before: base.oldText, beforeExists: true, beforeHash: sha256Hex(base.oldText, hashPortOf(context)), after: null, stage: 'pending' })
     }
     createApplyJournal(dataDir, { batchId, grantId: grant.id, cwd: context.cwd, sessionId: trustedSessionId, targets: journalTargets, now }, context.ports)
     try {
+      for (const page of pages.values()) {
+        const revisionDir = fsPortOf(context).join(fsPortOf(context).dirname(page.file), 'revisions')
+        const archive = fsPortOf(context).join(revisionDir, `page-${String(page.expectedRevision).padStart(4, '0')}.json`)
+        fsPortOf(context).mkdirSync(revisionDir, { recursive: true })
+        if (!fsPortOf(context).existsSync(archive)) atomicJson(archive, page.original, fsPortOf(context))
+        updateApplyJournalTarget(dataDir, batchId, { kind: 'file', target: archive, stage: 'applied', after: fsPortOf(context).readFileSync(archive, 'utf8'), now }, context.ports)
+        const at = nowIso(now)
+        const next = {
+          ...page.validation.data,
+          status: 'final',
+          revision: page.expectedRevision + 1,
+          supersedes_revision: page.expectedRevision,
+          finalized_at: at,
+          finalized_by: 'apply',
+          finalized_notes: '用户确认 apply',
+          base_snapshot_digest: page.validation.currentBase,
+        }
+        atomicJson(page.file, next, fsPortOf(context))
+        for (const entry of ready) {
+          for (const target of entry.patch.targets) {
+            if (String(target.pageId) !== page.pageId) continue
+            const targetEntry = (next.entries ?? []).find((item) => String(item?.id ?? '') === String(target.entryId))
+            results.push({
+              itemId: String(entry.item.id),
+              targetKind: 'page_entry',
+              targetKey: `${page.pageId}:${target.entryId}`,
+              field: target.ops.map((op) => op.op).join(','),
+              option: entry.option,
+              expectedHash: target.expected?.entryHash ?? null,
+              beforeHash: target.expected?.entryHash ?? null,
+              afterHash: targetEntry ? entryHashOf(targetEntry, hashPortOf(context)) : null,
+              status: 'applied',
+            })
+          }
+        }
+      }
       for (const base of baseTargets) {
         let baseMarkdown = base.op.value
         if (base.op.op === 'append_section') {
@@ -371,6 +497,28 @@ export function executeApplyGrant({ context, grantId, sessionId = null, now = nu
           afterHash: `rev:${result.rev ?? ''}`,
           status: 'applied',
         })
+      }
+      // 基座写回后重新用最终 base snapshot 校验页面；不能把旧摘要直接留在正式页上。
+      for (const page of pages.values()) {
+        const candidate = { ...page.data, base_snapshot_digest: baseSnapshotDigest(context) }
+        const finalValidation = validatePageData(context, page.pageId, candidate, { forFinalize: true })
+        if (!finalValidation.ok) {
+          throw wbError(CODES.INVALID_CONTENT, `page ${page.pageId} 最终校验失败：${(finalValidation.errors ?? []).slice(0, 4).join('；')}`)
+        }
+        const at = nowIso(now)
+        const finalData = {
+          ...finalValidation.data,
+          status: 'final',
+          revision: page.expectedRevision + 1,
+          supersedes_revision: page.expectedRevision,
+          finalized_at: at,
+          finalized_by: 'apply',
+          finalized_notes: '用户确认 apply',
+          base_snapshot_digest: finalValidation.currentBase,
+        }
+        atomicJson(page.file, finalData, fsPortOf(context))
+        updateApplyJournalTarget(dataDir, batchId, { kind: 'file', target: page.file, stage: 'applied', after: fsPortOf(context).readFileSync(page.file, 'utf8'), now }, context.ports)
+        page.finalData = finalData
       }
     } catch (error) {
       const rollback = rollbackApplyState({ context, snapshots, appliedBase, now })
@@ -436,7 +584,7 @@ export function executeApplyGrant({ context, grantId, sessionId = null, now = nu
     } catch (error) {
       completionUpdateError = String(error?.message ?? error)
     }
-    return { ok: true, batchId, grantId: grant.id, applied: results.length, rolledBack: false, results, pages: [], completion, ...(completionUpdateError ? { completionUpdateError } : {}) }
+    return { ok: true, batchId, grantId: grant.id, applied: results.length, rolledBack: false, results, pages: [...pages.keys()], completion, ...(completionUpdateError ? { completionUpdateError } : {}) }
   } catch (error) {
     let rollback = null
     let batchError = null

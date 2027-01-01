@@ -5,6 +5,7 @@
 
 import { portOf } from '../../ports/index.mjs'
 import { buildWorldbookFromDocs, buildMentionIndex, loadAliases } from './docs-to-worldbook.mjs'
+import { listFinalPages, filterPageRuntimeForView, PLAYER_VISIBILITIES } from '../pages/index.mjs'
 import { renderMindmapHtml, renderMindmapMarkdown, renderMindmapJson } from './mindmap.mjs'
 import { validateEntriesDocument } from '../../domain/entries/index.mjs'
 import { renderGraphHtml } from '../graph/index.mjs'
@@ -156,18 +157,41 @@ function baseAnchorBySid(context) {
   return map
 }
 
-export function exportWorldbook(context, { format = 'html', outDir = null, exclude = [], title = null } = {}) {
+function pagesForView(context, view) {
+  const pages = listFinalPages(context)
+    .filter((page) => page.data)
+    .map((page) => ({ ...page.data, page_id: page.pageId }))
+  const mode = String(view ?? 'all')
+  return pages
+    .map((page) => ({
+      ...page,
+      entries: mode === 'player'
+        ? (page.entries ?? []).filter((entry) => PLAYER_VISIBILITIES.includes(entry?.visibility))
+        : (page.entries ?? []),
+    }))
+    .map((page) => {
+      if (mode !== 'player' || !page.runtime) return page
+      const runtime = filterPageRuntimeForView(page.runtime, 'player')
+      if (runtime) return { ...page, runtime }
+      const { runtime: _removed, ...rest } = page
+      return rest
+    })
+    .filter((page) => page.entries.length > 0)
+}
+
+export function exportWorldbook(context, { format = 'html', outDir = null, exclude = [], title = null, pageView = 'all' } = {}) {
   if (!FORMATS.has(format)) {
     throw wbError(CODES.INVALID_CONTENT, `format 只能是 html / json / markdown，收到：${format}`)
   }
   const dirAbs = assertOutDir(context, outDir)
   const { built, validation, scan } = buildForExport(context, { title, exclude })
-  const worldbook = built.worldbook
+  const pages = pagesForView(context, pageView)
+  const worldbook = pages.length ? { ...built.worldbook, enhancementPages: pages } : built.worldbook
 
   const fileName = format === 'html' ? RESULTS_BOOK_HTML : format === 'json' ? RESULTS_BOOK_JSON : '世界书.md'
   const fileAbs = fsPort.join(dirAbs, fileName)
   let content
-  if (format === 'html') content = renderWorldbookHtml(worldbook, { validation, baseAnchorBySid: baseAnchorBySid(context) })
+  if (format === 'html') content = renderWorldbookHtml(worldbook, { validation, baseAnchorBySid: baseAnchorBySid(context), pageView })
   else if (format === 'json') content = JSON.stringify(worldbook, null, 2) + '\n'
   else content = renderMarkdown(worldbook)
 

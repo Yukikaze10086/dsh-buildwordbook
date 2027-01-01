@@ -52,6 +52,10 @@ function isV2Layout(cwd, config = {}) {
 /**
  * @param {{cwd: string, config?: object, subject?: object, group?: string, mode?: 'ro'|'rw', now?: Function}} options
  */
+export function layoutModeOf(cwd, config = {}) {
+  return isV2Layout(cwd, config) ? 'v2' : 'legacy'
+}
+
 export function createContext({ cwd, config = {}, subject = null, group = null, mode = 'rw', now, autoAlign = false, allowUnbound = false } = {}) {
   if (!cwd) {
     throw wbError(CODES.WORKSPACE_UNRESOLVED, '拿不到会话工作区目录。', { hint: '先让会话在一个工作区里打开（面板顶部可切换）。' })

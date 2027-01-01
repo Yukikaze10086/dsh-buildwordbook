@@ -201,11 +201,11 @@ export const suite = {
         for (const label of ['清空设置', '恢复默认', '保存设置']) {
           t.includes(clientSrc, label, `提示词页含「${label}」`)
         }
-        t.eq(clientSrc.includes('世界书增强类型'), false, '提示词页不再显示世界书增强类型')
-        t.eq(clientSrc.includes('增强页管理'), false, '面板不再显示增强页管理')
-        t.eq(clientSrc.includes('刷新模型'), false, '模型卡不再有独立刷新模型按钮')
+        t.eq(clientSrc.includes('世界书增强类型'), true, '2.2.2 冻结层保留世界书增强类型')
+        t.eq(clientSrc.includes('增强页管理'), true, '2.2.2 冻结层保留增强页管理')
+        t.eq(clientSrc.includes('刷新模型'), true, '2.2.2 冻结层保留刷新模型按钮')
         t.eq(clientSrc.includes('当前DSH 默认：'), false, '模型卡不再显示当前DSH默认行')
-        t.includes(clientSrc, '选择一个执行模型', '模型卡说明改为选择一个执行模型')
+        t.includes(clientSrc, '模型目录来自 DSH 接口', '2.2.2 保留原模型卡说明')
       } finally {
         ws.cleanup()
       }

@@ -261,4 +261,56 @@ export function replaceWorkTicketStore(db, store, { now = null } = {}) {
   })
 }
 
+export function createCompleterGrant(db, {
+  id = null,
+  workspaceId,
+  runId = null,
+  sessionId = null,
+  handoffPath,
+  decisionRef,
+  scope = {},
+  expiresAt,
+  createdBy = 'panel-user',
+  now = null,
+} = {}) {
+  if (!workspaceId || !handoffPath || !decisionRef || !expiresAt) {
+    throw wbError(CODES.INVALID_CONTENT, 'completer grant 需要 workspaceId / handoffPath / decisionRef / expiresAt')
+  }
+  const grantId = idOr('cg', id)
+  return withWriteTx(db, () => {
+  const at = nowIso(now)
+  db.prepare(
+    `INSERT INTO completer_grants(
+      id, workspace_id, run_id, session_id, handoff_path, decision_ref,
+      scope_json, expires_at, created_by, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    grantId,
+    String(workspaceId),
+    runId == null ? null : String(runId),
+    sessionId == null ? null : String(sessionId),
+    String(handoffPath),
+    String(decisionRef),
+    json(scope),
+    String(expiresAt),
+    String(createdBy),
+    at,
+  )
+  return { id: grantId, status: 'pending', expiresAt: String(expiresAt), createdAt: at }
+  })
+}
+
+export function getCompleterGrant(db, id) {
+  return db.prepare('SELECT * FROM completer_grants WHERE id = ?').get(String(id)) ?? null
+}
+
+export function consumeCompleterGrant(db, { id, now = null } = {}) {
+  return withWriteTx(db, () => {
+    const at = nowIso(now)
+    const result = db.prepare('UPDATE completer_grants SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL').run(at, String(id))
+    return { id: String(id), consumed: Number(result?.changes ?? 0) > 0, consumedAt: at }
+  })
+}
+
 /* ═══════════ 运行 / 任务 ═══════════ */
+

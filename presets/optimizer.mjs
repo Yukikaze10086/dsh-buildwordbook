@@ -17,6 +17,7 @@ import {
   optimizerSummaryTool,
   optimizerSemanticAuditTool,
   optimizerTagTool,
+  optimizerPageAuditTool,
 } from './lib.mjs'
 
 export const name = 'worldbook-expert-optimizer'
@@ -79,4 +80,5 @@ export function apply(ctx) {
   ctx.tools.register(optimizerRelationTool())
   ctx.tools.register(optimizerTagTool())
   ctx.tools.register(optimizerApplyPlanTool())
+  ctx.tools.register(optimizerPageAuditTool())
 }

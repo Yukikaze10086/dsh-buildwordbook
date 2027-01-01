@@ -93,14 +93,16 @@
     "migrate",
     "catalog",
     "ai_info",
+    "page",
     "applyPlan",
     "optimizerSignal",
     "applyGrant",
     "applyExecute",
+    "completerGrant",
     "modelSelect",
     "declarations"
   ],
-  "panelActionsCount": 21,
+  "panelActionsCount": 23,
   "panelTool": {
     "delete": "wb_delete",
     "export": "wb_export_book",

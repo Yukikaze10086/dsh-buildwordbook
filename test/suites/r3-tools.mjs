@@ -42,7 +42,7 @@ export const suite = {
         t.eq(typeof plugin.factories[0], 'function', 'registerProvider 收到的是**工厂函数**（宿主契约）')
         t.eq(plugin.providers.length, 1, '工厂被调用后产出了 provider')
         const candidates = await plugin.providers[0].list()
-  t.eq(candidates.candidates.map((c) => c.name), ['author-intent-analysis', 'character-consistency-audit', 'constrained-worldbuilding', 'entity-term-disambiguation', 'game-balance-analysis', 'game-mechanic-audit', 'narrative-foreshadowing-audit', 'setting-evolution-audit', 'setting-gap-necessity-audit', 'trpg-playability-audit', 'world-timeline-audit', 'worldbook'], 'bundle 自带技能（含九项专家 Skill）被 provider 发现')
+  t.eq(candidates.candidates.map((c) => c.name), ['author-intent-analysis', 'character-consistency-audit', 'constrained-worldbuilding', 'enhancement-page-cross-audit', 'entity-term-disambiguation', 'game-balance-analysis', 'game-mechanic-audit', 'game-setting-editing', 'narrative-foreshadowing-audit', 'novel-character-editing', 'setting-evolution-audit', 'setting-gap-necessity-audit', 'trpg-module-editing', 'trpg-playability-audit', 'trpg-rulebook-editing', 'world-timeline-audit', 'worldbook'], 'bundle 自带技能（含九项专家 Skill）被 provider 发现')
   const definition = await plugin.providers[0].get(candidates.candidates.find((c) => c.name === 'worldbook'))
         t.eq(definition.invocation, { modelInvocable: true, userInvocable: true }, '技能 invocation 必填且形状正确（2.0 踩过这个坑）')
         t.ok(definition.content.includes('wb_read'), '技能正文非空且提到工具名')

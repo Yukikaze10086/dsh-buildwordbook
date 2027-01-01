@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T03:13:12.102Z",
+  "generatedAt": "2027-01-01T03:29:38.559Z",
   "node": "v24.21.0",
   "mode": "check",
   "contracts": {
@@ -62,7 +62,7 @@
     },
     {
       "id": "panel-read-surface",
-      "description": "面板动作：status/list/read/validate/features/groups/locate/revisions/catalog/ai_info/declarations",
+      "description": "面板动作：status/list/read/validate/features/groups/locate/revisions/catalog/ai_info/declarations + 冻结 page/completerGrant",
       "covers": {
         "tools": [],
         "panelActions": [
@@ -76,7 +76,9 @@
           "revisions",
           "catalog",
           "ai_info",
-          "declarations"
+          "declarations",
+          "page",
+          "completerGrant"
         ]
       },
       "ok": true
@@ -203,8 +205,8 @@
       "unexpected": []
     },
     "panelActions": {
-      "total": 21,
-      "covered": 21,
+      "total": 23,
+      "covered": 23,
       "declared": [
         "adjudicate",
         "ai_info",
@@ -212,6 +214,7 @@
         "applyGrant",
         "applyPlan",
         "catalog",
+        "completerGrant",
         "declarations",
         "delete",
         "export",
@@ -222,6 +225,7 @@
         "migrate",
         "modelSelect",
         "optimizerSignal",
+        "page",
         "read",
         "revisions",
         "status",
@@ -235,6 +239,7 @@
         "applyGrant",
         "applyPlan",
         "catalog",
+        "completerGrant",
         "declarations",
         "delete",
         "export",
@@ -245,6 +250,7 @@
         "migrate",
         "modelSelect",
         "optimizerSignal",
+        "page",
         "read",
         "revisions",
         "status",

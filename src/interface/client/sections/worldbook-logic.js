@@ -153,6 +153,9 @@
       const [promptBusy, setPromptBusy] = React.useState(false)
 
       const [promptName, setPromptName] = React.useState('')
+      const [pagePlanId, setPagePlanId] = React.useState('')
+      const [pagePlanProfile, setPagePlanProfile] = React.useState('trpg_module')
+      const [pageFilter, setPageFilter] = React.useState('')
       const [pageAuditResult, setPageAuditResult] = React.useState(null)
 
       const [worldbook, setWorldbook] = React.useState(null)

@@ -5,11 +5,12 @@
 
 import { createContext, relPath, bindSession, unbindSession, listBindings, withSubject, groupOptions, releaseGroup, listReleasedGroups } from '../../application/workspace/index.mjs'
 
-import { revisionDetail, revisionHistory, prepareForRead } from '../../application/entries/index.mjs'
+import { revisionDetail, revisionHistory, prepareForRead, enhancementPagesOf } from '../../application/entries/index.mjs'
+import { finalizePageDraft, pageDraftPaths, pageProfileDef, pageProfileDefs, pageRevisionHistory, validatePageDraft, auditEnhancementPages } from '../../application/pages/index.mjs'
 import { auditForContext } from '../../application/diagnostics/index.mjs'
 import { CODES, fail, ok, toReceipt, warn, wbError } from '../../kernel/index.mjs'
 import { READONLY_PANEL_ACTIONS, CATEGORIES, PANEL_TOOL, TOOL_CATALOG, catalogByCategory } from '../../kernel/contracts/index.mjs'
-import { buildTask, confirmSelection, importSources, pipelineStatus, progressOf, regroupSources, saveChecked, saveOnboarding, scanSources, statusPathsForContext, acknowledgeOptimizerSignal, latestOptimizerSignal, composePrompt, quickProductsOf, loadPanelSettings, promptLibrary, savePanelSettings } from '../../application/workflows/index.mjs'
+import { buildTask, confirmSelection, importSources, pipelineStatus, progressOf, regroupSources, saveChecked, saveOnboarding, scanSources, statusPathsForContext, acknowledgeOptimizerSignal, latestOptimizerSignal, createCompleterGrant, BOOK_TEMPLATES, composePrompt, quickProductsOf, loadPanelSettings, promptLibrary, savePanelSettings } from '../../application/workflows/index.mjs'
 import { latestDelegation, readExpertRecovery } from '../../application/experts/index.mjs'
 import { precheckWorkspace, listDeclarations, decideDeclaration } from '../../application/sources/index.mjs'
 import { invokeTool, activeExpertGroupIds } from '../tools/index.mjs'
@@ -942,6 +943,112 @@ async function runAction(context, action, body, config, services = {}) {
         await invokeTool(context, PANEL_TOOL.export, { format: 'json', outDir, exclude: body.exclude ?? [] })
       }
       return invokeTool(context, PANEL_TOOL.export, { format, outDir, exclude: body.exclude ?? [] })
+    }
+
+    case 'page': {
+      const pageId = String(body.pageId ?? '').trim()
+      const pageAction = String(body.pageAction ?? 'list').trim()
+      if (pageAction === 'list') return { ok: true, pages: enhancementPagesOf(context) }
+      if (pageAction === 'audit') return auditEnhancementPages(context)
+      if (!pageId) throw wbError(CODES.INVALID_CONTENT, 'page action 需要 pageId。')
+      if (pageAction === 'validate') return validatePageDraft(context, pageId, { forFinalize: true })
+      if (pageAction === 'finalize') {
+        return finalizePageDraft(context, pageId, {
+          finalizedBy: 'curator',
+          notes: body.notes ?? '面板定稿',
+          allowRevision: body.allowRevision === true,
+        })
+      }
+      if (pageAction === 'setTemplate') {
+        const paths = pageDraftPaths(context, pageId)
+        if (!fsPort.existsSync(paths.file)) throw wbError(CODES.NOT_FOUND, `page draft 不存在：${paths.relFile}`)
+        const key = String(body.templateKey ?? '').trim() || null
+        if (key && !BOOK_TEMPLATES[key]) throw wbError(CODES.INVALID_CONTENT, `未知模板 key：${key}`)
+        const draft = JSON.parse(fsPort.readFileSync(paths.file, 'utf8'))
+        draft.template_key = key
+        draft.updated_at = new Date().toISOString()
+        const tmp = `${paths.file}.tmp-${process.pid}`
+        fsPort.writeFileSync(tmp, `${JSON.stringify(draft, null, 2)}\n`, 'utf8')
+        fsPort.renameSync(tmp, paths.file)
+        return { ok: true, pageId, templateKey: key, draftPath: paths.relFile }
+      }
+      if (pageAction === 'setVisibility') {
+        const paths = pageDraftPaths(context, pageId)
+        if (!fsPort.existsSync(paths.file)) throw wbError(CODES.NOT_FOUND, `page draft 不存在：${paths.relFile}`)
+        const draft = JSON.parse(fsPort.readFileSync(paths.file, 'utf8'))
+        const def = pageProfileDef(context, draft.profile)
+        const entryId = String(body.entryId ?? '').trim()
+        const visibility = String(body.visibility ?? '').trim()
+        if (!def) throw wbError(CODES.INVALID_CONTENT, `page profile 不受支持：${draft.profile}`)
+        if (!entryId) throw wbError(CODES.INVALID_CONTENT, 'setVisibility 需要 entryId。')
+        if (!def.visibility.includes(visibility)) throw wbError(CODES.INVALID_CONTENT, `visibility 不在 ${draft.profile} 允许范围：${visibility}`)
+        const entry = (draft.entries ?? []).find((item) => String(item?.id ?? '') === entryId)
+        if (!entry) throw wbError(CODES.NOT_FOUND, `page entry 不存在：${entryId}`)
+        entry.visibility = visibility
+        draft.updated_at = new Date().toISOString()
+        const tmp = `${paths.file}.tmp-${process.pid}`
+        fsPort.writeFileSync(tmp, `${JSON.stringify(draft, null, 2)}\n`, 'utf8')
+        fsPort.renameSync(tmp, paths.file)
+        return { ok: true, pageId, entryId, visibility }
+      }
+      if (pageAction === 'setEntryContent') {
+        const paths = pageDraftPaths(context, pageId)
+        if (!fsPort.existsSync(paths.file)) throw wbError(CODES.NOT_FOUND, `page draft 不存在：${paths.relFile}`)
+        const draft = JSON.parse(fsPort.readFileSync(paths.file, 'utf8'))
+        const entryId = String(body.entryId ?? '').trim()
+        const entry = (draft.entries ?? []).find((item) => String(item?.id ?? '') === entryId)
+        if (!entry) throw wbError(CODES.NOT_FOUND, `page entry 不存在：${entryId}`)
+        const content = String(body.content ?? '').trim()
+        if (!content) throw wbError(CODES.INVALID_CONTENT, 'page entry 正文不能为空。')
+        entry.content = content
+        if (body.title !== undefined) {
+          const title = String(body.title ?? '').trim()
+          if (!title) throw wbError(CODES.INVALID_CONTENT, 'page entry 标题不能为空。')
+          entry.title = title
+        }
+        draft.updated_at = new Date().toISOString()
+        const tmp = `${paths.file}.tmp-${process.pid}`
+        fsPort.writeFileSync(tmp, `${JSON.stringify(draft, null, 2)}\n`, 'utf8')
+        fsPort.renameSync(tmp, paths.file)
+        return { ok: true, pageId, entryId }
+      }
+      if (pageAction === 'plan') {
+        const runId = String(body.runId ?? '').trim()
+        if (!runId) throw wbError(CODES.INVALID_CONTENT, 'page plan 需要 runId。')
+        return planPageTask({
+          dataDir: config?.dataDir ?? null,
+          cwd: context.cwd,
+          runId,
+          pageId,
+          profile: body.profile ?? null,
+          baseRev: body.baseRev ?? null,
+          templateKey: body.templateKey ?? null,
+        })
+      }
+      if (pageAction === 'retryTask') {
+        const runId = String(body.runId ?? '').trim()
+        if (!runId) throw wbError(CODES.INVALID_CONTENT, 'page retryTask 需要 runId。')
+        return retryPageTask({ dataDir: config?.dataDir ?? null, cwd: context.cwd, runId, taskId: body.taskId ?? null })
+      }
+      if (pageAction === 'requestBuild') {
+        const runId = String(body.runId ?? '').trim()
+        if (!runId) throw wbError(CODES.INVALID_CONTENT, 'page requestBuild 需要 runId。')
+        const agent = services?.agents?.get?.(context.sessionId ?? null) ?? null
+        if (!agent || typeof agent.followup !== 'function') {
+          return { ok: false, spoken: false, reason: 'no-active-parent-agent' }
+        }
+        const message = buildWorldbookMessage({
+          text: `用户请求启动增强页构建：page_id=${pageId}，runId=${runId}。请由 curator 调用 wb_expert_start({role:"enhancement-page-builder", pageId:"${pageId}", runId:"${runId}"})；builder 只写 page draft，不写基座。`,
+          summary: `启动增强页 ${pageId}`,
+          runId,
+          taskId: 'enhancement-page',
+          author: 'plugin',
+        })
+        agent.followup(message)
+        return { ok: true, spoken: true, pageId, runId }
+      }
+      if (pageAction === 'revisions') return { ok: true, pageId, history: pageRevisionHistory(context, pageId) }
+      throw wbError(CODES.INVALID_CONTENT, `未知 page action：${pageAction}`)
     }
 
     case 'applyPlan': {

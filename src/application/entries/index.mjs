@@ -10,8 +10,8 @@ import { listDocFiles, indexFile, prepareForRead, findEntryByFileScan, scanDrift
 import { deleteEntry, restoreEntry } from './remove.mjs'
 import { resolveOrThrow, toCandidate } from './resolve.mjs'
 import { searchEntries, escalationFor, resetEscalation } from './search.mjs'
-import { workspaceStatus } from './status.mjs'
+import { workspaceStatus, enhancementPagesOf } from './status.mjs'
 import { validateWorldbook, qualityLayersOf } from './validate.mjs'
 import { MAX_APPEND_CHARS, commitEntry, commitWriteSet, moveEntry, moveEntries, removeAliases, mergeEntries, recoverChangeJournals } from './write.mjs'
 
-export { entityIndex, qualityLayersOf, recoverChangeJournals, appendText, sliceLines, buildBrief, evolutionTimeline, revisionHistory, revisionDetail, exportEvolutionMarkdown, validateName, safeSegment, fileNameOf, entryKeyOf, assertInside, newSid, ensureCategoryCode, ensureFileCode, displayId, parseDisplayId, contentHash, safeDumpName, listCatalog, readEntry, listDocFiles, indexFile, prepareForRead, findEntryByFileScan, scanDrift, reconcile, deleteEntry, restoreEntry, resolveOrThrow, toCandidate, searchEntries, escalationFor, resetEscalation, workspaceStatus, validateWorldbook, MAX_APPEND_CHARS, commitEntry, commitWriteSet, moveEntry, moveEntries, removeAliases, mergeEntries }
+export { entityIndex, qualityLayersOf, recoverChangeJournals, appendText, sliceLines, buildBrief, evolutionTimeline, revisionHistory, revisionDetail, exportEvolutionMarkdown, validateName, safeSegment, fileNameOf, entryKeyOf, assertInside, newSid, ensureCategoryCode, ensureFileCode, displayId, parseDisplayId, contentHash, safeDumpName, listCatalog, readEntry, listDocFiles, indexFile, prepareForRead, findEntryByFileScan, scanDrift, reconcile, deleteEntry, restoreEntry, resolveOrThrow, toCandidate, searchEntries, escalationFor, resetEscalation, workspaceStatus, enhancementPagesOf, validateWorldbook, MAX_APPEND_CHARS, commitEntry, commitWriteSet, moveEntry, moveEntries, removeAliases, mergeEntries }

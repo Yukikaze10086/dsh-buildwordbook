@@ -44,7 +44,7 @@ export const suite = {
       const clientBuilt = JSON.parse(fs.readFileSync(new URL('../../.client-build.json', import.meta.url), 'utf8'))
       t.eq(clientBuilt.build, '2027-01-01.16', '.client-build.json 指纹记录的构建号 .12')
       const viewSource = fs.readFileSync(new URL('../../src/interface/client/sections/worldbook-view.js', import.meta.url), 'utf8')
-      t.includes(viewSource, "summary: '世界书提示词',\n          defaultOpen: false,", '提示词卡片默认折叠（避免首屏占用空间）')
+      t.ok(/summary: `世界书提示词与增强[^`]*`,\s*defaultOpen: false,/.test(viewSource), '提示词卡片默认折叠（避免首屏占用空间，2.2.2 保留增强摘要）')
     } finally { ws.cleanup() }
   },
 }

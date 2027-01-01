@@ -9,7 +9,7 @@
 
 A DeepSeek Harness (DSH) plugin that turns conversations and source material into a **browsable, traceable worldbuilding compendium**.
 
-> **2.2.1 status: framework consolidation and panel cleanup complete; automated regression and verify pass; release candidate built and ready to push/publish (not released yet).** The 2.2.0 sandbox and release package remain unchanged as the read-only baseline.
+> **2.2.2 branch: preserves the frozen declaration/enhancement-page and completer layer, and syncs the shared 2.2.1 fixes and UI cleanup; not released yet.** The 2.2.1 mainline has removed the completer and enhancement layer.
 
 ## Positioning
 
@@ -85,7 +85,7 @@ dsh plugin add github:Yukikaze10086/dsh-buildwordbook
 dsh plugin add /absolute/path/to/dsh-buildwordbook
 ```
 
-> The 2.2.1 release candidate is `发布包/dsh-buildwordbook-2.2.1.tgz`; before publication, install from a local directory. The 2.2.0 release archive is kept only as the baseline.
+> The 2.2.2 branch keeps the completer/enhancement-page capability; before publication, install from a local directory. The 2.2.1 release package is `发布包/dsh-buildwordbook-2.2.1.tgz`.
 
 > Uninstall the old 2.0 bundle first. Old and new bundles register the same `wb_*` tool names.
 
@@ -105,7 +105,7 @@ dsh plugin add /absolute/path/to/dsh-buildwordbook
 | DSH | >=0.2.0 |
 
 - Zero runtime dependencies (Node built-ins + `node:sqlite`)
-- 2.2.1 current quality: 165/165 suites / 5,335 assertions / 4 environment skips (2027-01-01, `test-results.json`; client build 2027-01-01.16): DSH 0.3 alignment (`desktopFiles` file opening); host-side panel speech with an independent bubble; curator and optimizer experts (presets, subagent orchestration, optimization ledger); **expert strict profile + P0.5 contracts** (coverage ledger, verbatim quote verification, strict lint, draft reconciliation, sourceIssues, optimizer read-only role allowlist, candidate queue / audit coverage / verifiable evidence / finalize gates, optional static claims, graph health, setting-use manual finalize gate); **subagent group binding inheritance** (host expert children bound to the target group, plus `parentSession` inheritance); **host expert child lifecycle** (auto-dispose after result to release capacity, per-session duplicate-delegation guard, source manifest lock while active, friendly Chinese capacity error); **“Generate & copy instruction” always available as a fallback** (even with experts selected; its task book states that the manual track does not auto-start host subagents); **schema v7 `setting_graph` single graph payload** (optimizer maintains open frameworks, bindings, framework relations, claims and structural tags as observed/proposed; `relations` upgrade script; graph queries/exports read setting_graph); host tier/tool-whitelist monitoring; panel remembers run mode/expert/group selection and skips unchanged heartbeat updates; panel CSS lives in `client.css` and is inlined into `client.js` by the build script
+- 2.2.2 current quality: 179/179 suites / 5,589 assertions / 4 environment skips (2027-01-01, `test-results.json`; client build 2027-01-01.16): DSH 0.3 alignment (`desktopFiles` file opening); host-side panel speech with an independent bubble; curator and optimizer experts (presets, subagent orchestration, optimization ledger); **expert strict profile + P0.5 contracts** (coverage ledger, verbatim quote verification, strict lint, draft reconciliation, sourceIssues, optimizer read-only role allowlist, candidate queue / audit coverage / verifiable evidence / finalize gates, optional static claims, graph health, setting-use manual finalize gate); **subagent group binding inheritance** (host expert children bound to the target group, plus `parentSession` inheritance); **host expert child lifecycle** (auto-dispose after result to release capacity, per-session duplicate-delegation guard, source manifest lock while active, friendly Chinese capacity error); **“Generate & copy instruction” always available as a fallback** (even with experts selected; its task book states that the manual track does not auto-start host subagents); **schema v7 `setting_graph` single graph payload** (optimizer maintains open frameworks, bindings, framework relations, claims and structural tags as observed/proposed; `relations` upgrade script; graph queries/exports read setting_graph); host tier/tool-whitelist monitoring; panel remembers run mode/expert/group selection and skips unchanged heartbeat updates; panel CSS lives in `client.css` and is inlined into `client.js` by the build script
 - Same-corpus 2.0 vs 2.1 product comparison: `summary/detail/sources/children` differences = 0
 
 ## Documentation

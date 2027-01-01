@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CATEGORIES, migrateCategoryId, CATEGORY_IDS } from '../fs/index.mjs'
+import { filterPageRuntimeForView } from '../../domain/pages/index.mjs'
 
 /** 引用原文内联展示的字数上限（完整原文在 IR 文件里） */
 const QUOTE_LIMIT = 600
@@ -55,12 +56,13 @@ function fillTemplate(template, vars) {
   )
 }
 
-export function renderWorldbookHtml(worldbook, { refIndex = new Map(), validation = null, templatePath, baseAnchorBySid = new Map() } = {}) {
+export function renderWorldbookHtml(worldbook, { refIndex = new Map(), validation = null, templatePath, baseAnchorBySid = new Map(), pageView = 'all' } = {}) {
   const title = worldbook?.title ?? '世界观设定书'
   const sections = Array.isArray(worldbook?.sections) ? worldbook.sections : []
   const entries = sections.flatMap((s) => s.entries ?? [])
   const sources = Array.isArray(worldbook?.sources) ? worldbook.sources : []
   const sourceLabels = buildSourceLabels(worldbook, refIndex)
+  const enhancementPages = Array.isArray(worldbook?.enhancementPages) ? worldbook.enhancementPages : []
 
   // 按分区归拢，只渲染有内容的分区。
   //
@@ -102,6 +104,7 @@ export function renderWorldbookHtml(worldbook, { refIndex = new Map(), validatio
     generatedAt: worldbook?.generatedAt ?? null,
     sections,
     sources,
+    ...(enhancementPages.length ? { enhancementPages, pageView } : {}),
   }).replace(/</g, '\\u003c')
 
   const sideMeta = [
@@ -109,21 +112,277 @@ export function renderWorldbookHtml(worldbook, { refIndex = new Map(), validatio
     `来源 <b>${sources.length || '未记录'}</b> · 设定域 <b>${sections.length}</b> · 条目 <b>${entries.length}</b><br>`,
     esc(catSummary),
   ].join('\n        ')
+  const enhancementNav = renderEnhancementNav(enhancementPages)
 
   return fillTemplate(loadTemplate(templatePath), {
     TITLE: esc(title),
     SIDE_META: sideMeta,
-    NAV: `${navHtml || '<div class="navEmpty">还没有条目。</div>'}${
+    NAV: `${navHtml || '<div class="navEmpty">还没有条目。</div>'}\n      ${enhancementNav ? `${enhancementNav}\n      ` : ''}${
       timeline.length && timeline.length > 0
         ? '<a class="navAppendix" href="#sec-timeline">附录 · 设定成型时间线</a>'
         : ''
     }`,
     BANNER: renderValidationBanner(validation),
-    BODY: bodyHtml || '<div class="empty">世界书没有任何条目。</div>',
+    BODY: (bodyHtml || '<div class="empty">世界书没有任何条目。</div>') + renderEnhancementPages(enhancementPages, baseAnchorBySid, pageView),
     FOOTER: renderFooter(worldbook, sources),
     DATA_JSON: embedded,
   })
 }
+
+function renderEnhancementNav(pages) {
+  if (!pages.length) return ''
+  return `<div class="navCat"><div class="navCatHead">增强页</div>${pages.map((page) => {
+    const id = `enh-${String(page.page_id ?? '')}`
+    return `<a class="navAppendix" href="#${esc(id)}">增强页 · ${esc(page.title ?? page.page_id)}（${esc(page.profile ?? '')}）</a>`
+  }).join('')}</div>`
+}
+
+function renderEnhancementPlayer(page, pageView = 'all') {
+  const runtime = filterPageRuntimeForView(page?.runtime, pageView)
+  if (!runtime) return ''
+  const pageId = String(page.page_id ?? '')
+  return `<div class="enhPlayer" data-enh-player="${esc(pageId)}" id="enh-player-${esc(pageId)}">
+  <h5>▶ TRPG 动态播放（客户端演练）</h5>
+  <button type="button" class="enhTab" data-enh-player-start>▶ 开始播放</button>
+  <button type="button" class="enhTab" data-enh-player-save>保存</button>
+  <button type="button" class="enhTab" data-enh-player-load>读取</button>
+  <div data-enh-player-view></div>
+  <script type="application/json" id="enh-runtime-${esc(pageId)}">${JSON.stringify(runtime).replace(/</g, '\\u003c')}</script>
+</div>`
+}
+
+function renderEnhancementPages(pages, baseAnchorBySid, pageView) {
+  if (!pages.length) return ''
+  const style = `<style>
+.enhTabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px}
+.enhTab{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 11px;cursor:pointer;font:inherit;font-size:12px}
+.enhTab.on{background:var(--accent-bg);color:var(--accent);border-color:var(--accent)}
+.enhPage{max-width:900px;margin:0 auto;padding:26px 28px 0}
+.enhPage[hidden]{display:none}
+.enhPage .catHead{margin-bottom:4px}
+.enhEntry{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px 17px;margin-bottom:14px}
+.enhEntryBody{margin:8px 0;line-height:1.8}
+.enhMeta{font-size:12px;color:var(--muted);margin-top:8px}
+.enhPlayer{border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin:14px 0;background:var(--bg)}
+.enhPlayer h5{margin:0 0 8px;font-size:13px}
+.enhPlayer [data-enh-player-view]{margin-top:10px}
+.enhPlayer .enhChoice{margin:5px 6px 0 0}
+#enhReturn{position:fixed;right:18px;bottom:18px;z-index:50;background:var(--accent);color:#fff;padding:8px 12px;border-radius:999px;text-decoration:none;font-size:12px;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+</style>`
+  const anchorOf = (sid) => {
+    const key = String(sid ?? '').replace(/^sid:/, '')
+    if (baseAnchorBySid instanceof Map) return baseAnchorBySid.get(key) ?? null
+    return baseAnchorBySid?.[key] ?? null
+  }
+  const pageBlocks = pages.map((page) => {
+    const pageAnchor = `enh-${String(page.page_id ?? '')}`
+    const entries = Array.isArray(page.entries) ? page.entries : []
+    const cards = entries.map((entry, index) => {
+      const refs = Array.isArray(entry.base_refs) ? entry.base_refs : []
+      const refHtml = refs.map((ref) => {
+        const anchor = anchorOf(ref)
+        const text = esc(String(ref).replace(/^sid:/, ''))
+        return anchor ? `<a href="#${esc(anchor)}">${text}</a>` : text
+      }).join('、')
+      return `<article class="enhEntry" id="enh-${esc(String(page.page_id ?? ''))}-e${index + 1}">
+  <header class="entryHead"><h4 class="entryTitle">${esc(entry.title ?? entry.id ?? '未命名')}</h4><code class="entryKey">${esc(entry.entry_role ?? '')} · ${esc(entry.visibility ?? '')}</code></header>
+  <div class="enhEntryBody">${esc(entry.content ?? '').replace(/\n/g, '<br>')}</div>
+  ${refs.length ? `<div class="enhMeta">基座引用：${refHtml}</div>` : ''}
+</article>`
+    }).join('\n')
+    return `<section class="enhPage" id="${esc(pageAnchor)}" data-page-id="${esc(page.page_id)}" data-profile="${esc(page.profile ?? '')}"${page === pages[0] ? '' : ' hidden'}>
+  <div class="catHead">增强页 · ${esc(page.title ?? page.page_id)}</div>
+  <div class="catDesc">page_id ${esc(page.page_id)} · profile ${esc(page.profile ?? '')} · view ${esc(pageView)} · 条目 ${entries.length}</div>
+  ${cards || '<div class="empty">这个增强页在当前视图下没有可见条目。</div>'}
+</section>`
+  }).join('\n')
+  const tabs = `<div class="enhTabs" role="tablist">${pages.map((page, index) => `<button type="button" class="enhTab${index === 0 ? ' on' : ''}" data-enh-tab="enh-${esc(String(page.page_id ?? ''))}" role="tab">${esc(page.title ?? page.page_id)} · ${esc(page.profile ?? '')}</button>`).join('')}</div>`
+  const script = `<a id="enhReturn" href="#top" hidden>↩ 返回增强页</a>
+<script>
+(function(){
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-enh-tab]'));
+  var pages = Array.prototype.slice.call(document.querySelectorAll('.enhPage'));
+  var back = document.getElementById('enhReturn');
+  function show(id){
+    pages.forEach(function(p){ p.hidden = p.id !== id; });
+    tabs.forEach(function(t){ t.classList.toggle('on', t.getAttribute('data-enh-tab') === id); });
+  }
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){ show(t.getAttribute('data-enh-tab')); if (back) back.hidden = true; });
+  });
+  document.addEventListener('click', function(ev){
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[href^="#enh-"]') : null;
+    if (a) show(decodeURIComponent(a.getAttribute('href').slice(1)));
+  }, true);
+  document.addEventListener('click', function(ev){
+    var a = ev.target && ev.target.closest ? ev.target.closest('.enhEntry a[href^="#k-"]') : null;
+    if (!a || !back) return;
+    var page = a.closest('.enhPage');
+    try { sessionStorage.setItem('wb-enh-return', JSON.stringify({ page: page && page.id, y: window.scrollY || 0 })); } catch(e) {}
+    back.hidden = false;
+  }, true);
+  if (back) back.addEventListener('click', function(ev){
+    ev.preventDefault();
+    var state = null;
+    try { state = JSON.parse(sessionStorage.getItem('wb-enh-return') || 'null'); } catch(e) {}
+    if (state && state.page) show(state.page);
+    back.hidden = true;
+    if (state) window.scrollTo(0, state.y || 0);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.enhPlayer'), function(root){
+    var pageId = root.getAttribute('data-enh-player');
+    var dataEl = document.getElementById('enh-runtime-' + pageId);
+    if (!dataEl) return;
+    var runtime;
+    try { runtime = JSON.parse(dataEl.textContent); } catch(e) { return; }
+    var view = root.querySelector('[data-enh-player-view]');
+    var current = null;
+    var history = [];
+    var vars = JSON.parse(JSON.stringify(runtime.variables || {}));
+    var lastRoll = '';
+    function initialVars(){ return JSON.parse(JSON.stringify(runtime.variables || {})); }
+    function conditionOk(cond, actual){
+      if (cond && typeof cond === 'object'){
+        var v = cond.value;
+        if (cond.op === 'eq') return actual === v;
+        if (cond.op === 'ne') return actual !== v;
+        if (cond.op === 'gt') return Number(actual) > Number(v);
+        if (cond.op === 'gte') return Number(actual) >= Number(v);
+        if (cond.op === 'lt') return Number(actual) < Number(v);
+        if (cond.op === 'lte') return Number(actual) <= Number(v);
+        if (cond.op === 'hasItem') return Array.isArray(actual) && actual.map(String).includes(String(v));
+        if (cond.op === 'notHasItem') return !(Array.isArray(actual) && actual.map(String).includes(String(v)));
+        return false;
+      }
+      return actual === cond;
+    }
+    function whenOk(choice){
+      if (!choice) return true;
+      var allOk = !choice.when || Object.keys(choice.when).every(function(k){ return conditionOk(choice.when[k], vars[k]); });
+      var anyOk = !Array.isArray(choice.whenAny) || choice.whenAny.length === 0 || choice.whenAny.some(function(group){
+        return group && typeof group === 'object' && Object.keys(group).every(function(k){ return conditionOk(group[k], vars[k]); });
+      });
+      return allOk && anyOk;
+    }
+    function applyEffects(choice){
+      if (!choice || !choice.effects) return;
+      Object.keys(choice.effects).forEach(function(k){
+        var effect = choice.effects[k];
+        if (effect && typeof effect === 'object'){
+          if (effect.op === 'add') vars[k] = (Number(vars[k]) || 0) + Number(effect.value);
+          else if (effect.op === 'sub') vars[k] = (Number(vars[k]) || 0) - Number(effect.value);
+          else if (effect.op === 'addItem') {
+            var list = Array.isArray(vars[k]) ? vars[k].slice() : [];
+            if (!list.map(String).includes(String(effect.value))) list.push(effect.value);
+            vars[k] = list;
+          } else if (effect.op === 'removeItem') {
+            var remove = Array.isArray(vars[k]) ? vars[k].slice() : [];
+            vars[k] = remove.filter(function(item){ return String(item) !== String(effect.value); });
+          }
+          else if (effect.op === 'set') vars[k] = effect.value;
+        } else vars[k] = effect;
+      });
+    }
+    function stateOf(id){ return (runtime.states || []).filter(function(s){ return String(s.id) === String(id); })[0] || null; }
+    function render(){
+      if (!view) return;
+      view.textContent = '';
+      var state = current ? stateOf(current) : null;
+      if (!state) return;
+      var title = document.createElement('h4');
+      title.textContent = state.title || state.id || '';
+      var text = document.createElement('p');
+      text.textContent = state.text || state.content || '';
+      view.appendChild(title);
+      view.appendChild(text);
+      if (lastRoll){
+        var rollLine = document.createElement('p');
+        rollLine.className = 'enhMeta';
+        rollLine.textContent = lastRoll;
+        view.appendChild(rollLine);
+      }
+      (state.choices || []).forEach(function(choice){
+        if (!whenOk(choice)) return;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'enhTab enhChoice';
+        btn.textContent = choice.label || choice.to || '';
+        btn.addEventListener('click', function(){
+          history.push({ state: current, vars: JSON.parse(JSON.stringify(vars)) });
+          if (choice.roll){
+            var roll = choice.roll;
+            var raw = Math.floor(Math.random() * Number(roll.sides)) + 1;
+            var bonus = roll.bonusVar ? Number(vars[roll.bonusVar]) || 0 : 0;
+            var total = raw + bonus;
+            lastRoll = '检定 d' + roll.sides + ' = ' + raw + (bonus ? ' ' + (bonus > 0 ? '+' : '') + bonus : '') + ' → ' + total + ' / 目标 ' + roll.target;
+            current = total >= Number(roll.target) ? roll.successTo : roll.failTo;
+          } else {
+            lastRoll = '';
+            current = choice.to;
+          }
+          applyEffects(choice);
+          render();
+        });
+        view.appendChild(btn);
+      });
+      if (history.length > 0){
+        var backBtn = document.createElement('button');
+        backBtn.type = 'button';
+        backBtn.className = 'enhTab';
+        backBtn.textContent = '← 上一步';
+        backBtn.addEventListener('click', function(){
+          var previous = history.pop();
+          current = previous ? previous.state : runtime.initial;
+          if (previous) vars = previous.vars;
+          render();
+        });
+        view.appendChild(backBtn);
+      }
+    }
+    var start = root.querySelector('[data-enh-player-start]');
+    if (start) start.addEventListener('click', function(){ history = []; vars = initialVars(); current = runtime.initial; lastRoll = ''; render(); });
+    var save = root.querySelector('[data-enh-player-save]');
+    if (save) save.addEventListener('click', function(){
+      try { localStorage.setItem('wb-enh-player:' + pageId, JSON.stringify({ current: current, history: history, vars: vars, lastRoll: lastRoll })); } catch(e) {}
+    });
+    var load = root.querySelector('[data-enh-player-load]');
+    if (load) load.addEventListener('click', function(){
+      try {
+        var saved = JSON.parse(localStorage.getItem('wb-enh-player:' + pageId) || 'null');
+        if (!saved) return;
+        current = saved.current || runtime.initial;
+        history = Array.isArray(saved.history) ? saved.history : [];
+        vars = saved.vars || initialVars();
+        lastRoll = saved.lastRoll || '';
+        render();
+      } catch(e) {}
+    });
+  });
+})();
+</script>`
+  return style + tabs + pages.map((page) => {
+    return `<section class="enhPage" id="enh-${esc(String(page.page_id ?? ''))}" data-page-id="${esc(page.page_id)}" data-profile="${esc(page.profile ?? '')}"${page === pages[0] ? '' : ' hidden'}>
+  <div class="catHead">增强页 · ${esc(page.title ?? page.page_id)}</div>
+  <div class="catDesc">page_id ${esc(page.page_id)} · profile ${esc(page.profile ?? '')} · view ${esc(pageView)} · 条目 ${(page.entries ?? []).length}</div>
+  ${(page.entries ?? []).map((entry, index) => {
+    const refs = Array.isArray(entry.base_refs) ? entry.base_refs : []
+    const refHtml = refs.map((ref) => {
+      const anchor = anchorOf(ref)
+      const text = esc(String(ref).replace(/^sid:/, ''))
+      return anchor ? `<a href="#${esc(anchor)}">${text}</a>` : text
+    }).join('、')
+    return `<article class="enhEntry" id="enh-${esc(String(page.page_id ?? ''))}-e${index + 1}">
+  <header class="entryHead"><h4 class="entryTitle">${esc(entry.title ?? entry.id ?? '未命名')}</h4><code class="entryKey">${esc(entry.entry_role ?? '')} · ${esc(entry.visibility ?? '')}</code></header>
+  <div class="enhEntryBody">${esc(entry.content ?? '').replace(/\n/g, '<br>')}</div>
+  ${refs.length ? `<div class="enhMeta">基座引用：${refHtml}</div>` : ''}
+</article>`
+  }).join('\n') || '<div class="empty">这个增强页在当前视图下没有可见条目。</div>'}
+  ${renderEnhancementPlayer(page, pageView)}
+</section>`
+  }).join('\n') + script
+}
+
+/* ---------------------------------- 分区与目录 ---------------------------------- */
 
 function renderNavCategory(group) {
   const total = group.sections.reduce((n, x) => n + (x.section.entries?.length ?? 0), 0)

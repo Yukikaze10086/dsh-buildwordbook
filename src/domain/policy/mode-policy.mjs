@@ -61,6 +61,12 @@ const OPTIMIZER_WB_READ_TOOLS = Object.freeze([
   'wb_validate',
 ])
 /** 内部来源拆块助手：只读 + 草稿；绝不写 canon / 图谱 / 台账。 */
+const COMPLETER_WB_TOOLS = Object.freeze([
+  'wb_list','wb_search','wb_read','wb_lineage','wb_brief','wb_sources','wb_draft_read','wb_draft_write','wb_status','wb_validate',
+])
+const ENHANCEMENT_PAGE_BUILDER_WB_TOOLS = Object.freeze([
+  'wb_list','wb_search','wb_read','wb_brief','wb_sources','wb_draft_read','wb_status','wb_page_draft_read','wb_page_draft_write',
+])
 const SOURCE_READER_WB_TOOLS = Object.freeze([
   'wb_list',
   'wb_search',
@@ -91,12 +97,15 @@ const CURATOR_WB_TOOLS = Object.freeze([
   'wb_validate',
   'wb_ticket',
   'wb_expert_start',
+  'wb_curate_page_validate',
+  'wb_curate_page_finalize',
+  'wb_curate_page_plan',
   'wb_curate_report',
   'wb_curate_coverage',
   'wb_curate_audit',
   'wb_curate_finalize',
 ])
-const EXPERT_ROLES = new Set(['curator', 'optimizer', 'helper', 'source-reader'])
+const EXPERT_ROLES = new Set(['curator', 'optimizer', 'helper', 'completer', 'source-reader', 'enhancement-page-builder'])
 const SHORT_TIER_LABEL = Object.freeze({
   quick: '快速模式',
   guarantee: '保障模式',
@@ -120,7 +129,9 @@ export function roleOfPreset(presetId) {
   if (name === 'worldbook-curator') return 'curator'
   if (name === 'worldbook-optimizer') return 'optimizer'
   if (name === 'worldbook-optimizer-helper') return 'helper'
+  if (name === 'worldbook-completer') return 'completer'
   if (name === 'worldbook-source-reader') return 'source-reader'
+  if (name === 'worldbook-enhancement-page-builder') return 'enhancement-page-builder'
   if (!name || NORMAL_PARENT_PRESETS.includes(name)) return null
   return UNKNOWN_ROLE
 }
@@ -230,9 +241,19 @@ export function toolAllowed(tier, toolName, { role = null } = {}) {
     if (OPTIMIZER_WB_READ_TOOLS.includes(name)) return true
     return false
   }
+  if (role === 'completer') {
+    if (FULL_READ_TOOLS.includes(name)) return true
+    if (COMPLETER_WB_TOOLS.includes(name)) return true
+    return false
+  }
   if (role === 'source-reader') {
     if (FULL_READ_TOOLS.includes(name)) return true
     if (SOURCE_READER_WB_TOOLS.includes(name)) return true
+    return false
+  }
+  if (role === 'enhancement-page-builder') {
+    if (FULL_READ_TOOLS.includes(name)) return true
+    if (ENHANCEMENT_PAGE_BUILDER_WB_TOOLS.includes(name)) return true
     return false
   }
   // 保障 / 全力 / 独立优化任务：严格只读原生工具 + 全部旧/新 wb 工具与插件任务工具。

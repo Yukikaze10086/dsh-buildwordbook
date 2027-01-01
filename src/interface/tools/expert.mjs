@@ -1,25 +1,26 @@
 // 父代理/优化专家可用的 Host 编排工具实现（2026-12-22）。
 //
 // 父代理是编排者：它调用 start(role=curator|optimizer) 启动空白专家子代理，并在用户确认后
-// start(role=curator|optimizer|source-reader)；optimizer 可以调用 start(role=helper) 派生一次性推演助手。工具内部仍走
+// start(role=completer)；optimizer 可以调用 start(role=helper) 派生一次性推演助手。工具内部仍走
 // DSH 原生 subagents.startActivation；Host 负责交接包、组绑定、服务组、名额释放。
 import { bindSession } from '../../application/workspace/index.mjs'
-import { buildTask, recordExpertReleased, recordExpertStarted, loadPanelSettings, resolveChildModelRoute } from '../../application/workflows/index.mjs'
+import { buildTask, consumeCompleterGrant, nextPageTask, recordExpertReleased, recordExpertStarted, recordPageBuilderFinished, recordPageBuilderStarted, verifyCompleterGrant, loadPanelSettings, resolveChildModelRoute, templateForProfile } from '../../application/workflows/index.mjs'
 import { CODES, wbError } from '../../kernel/index.mjs'
 import { findTrustedHandoff, markTrustedHandoffStarted, newRunId, registerTrustedHandoff, rememberTrustedHandoff, readTaskSteps, recordExpertBudget, recordExpertCheckpoint, recordExpertStep, recordExpertWaiting, recordOptimizerRestart, settleExpertWaiting, readExpertRecovery, recordExpertUsage, resumeExpertRun } from '../../application/experts/index.mjs'
 import {
   buildManifestSnapshot,
+  buildCompleterTaskPrompt,
   buildCuratorTaskPrompt,
   buildOptimizerTaskPrompt,
   loadHandoffFile,
   readCuratorFinalization,
   writeHandoff,
 } from '../../application/experts/index.mjs'
+import { ensurePageDraft, profileSkillFor } from '../../application/pages/index.mjs'
 import { planSourceBudget } from '../../domain/sources/index.mjs'
 import { roleOfPreset, UNKNOWN_ROLE } from '../../domain/policy/index.mjs'
-import { portOf } from '../../ports/index.mjs'
 
-const ACTIVE_CHILDREN = portOf('runtime').state.activeChildren
+const ACTIVE_CHILDREN = new Map()
 
 function fsPortOf(context) {
   const port = context?.ports?.fs
@@ -203,7 +204,7 @@ function trackChild({ context = null, started, role, keepAlive, handoffPath, run
           } catch { /* usage 记录失败不阻断 */ }
         }
         if (context && runId && !record.keepAlive) {
-          try { recordExpertWaiting(context, { runId, role, childId: record.childId, reason: 'result-ready' }) } catch { /* wait 记录失败不阻断 */ }
+          try { recordExpertWaiting(context, { runId, role, childId: record.childId, reason: role === 'enhancement-page-builder' ? 'awaiting-user-review' : 'result-ready' }) } catch { /* wait 记录失败不阻断 */ }
         }
       })
       .catch((error) => {
@@ -289,6 +290,127 @@ async function startSourceReaderChild({
   return { childId: started.childId, name: started.name ?? name ?? label, source, from, to, sliceHash }
 }
 
+async function startPageBuilderChild({
+  subagents,
+  exec,
+  dataDir,
+  context,
+  rootSessionId,
+  plan = '',
+  args = {},
+  pageRunId = null,
+  pageId,
+  profile,
+  baseRev = null,
+  templateKey = null,
+  label = 'enhancement-page-builder',
+  name = null,
+}) {
+  const draft = ensurePageDraft(context, { pageId, profile, baseRev, templateKey, runId: pageRunId })
+  const profileTemplate = templateForProfile(profile, templateKey)
+  const profileSkill = profileSkillFor(profile, context)
+  const prompt = [
+    '你是 curator 的专属增强页构建助手（enhancement-page-builder）。',
+    `page_id：${draft.pageId}`,
+    `profile：${profile}`,
+    `base_rev：${baseRev ?? '（curator 未提供；在 draft 中保留 null）'}`,
+    `page draft 文件（相对工作区）：${draft.relFile}`,
+    profileTemplate?.text ? `本 profile 的设定集模板：\n${profileTemplate.text}` : '',
+    profileSkill ? `本 profile 的专属 skill：${profileSkill}（可用时先加载它，遵循其 entry_role/visibility/base_refs 边界）` : '',
+    '只读取基座和已确认来源；只使用 wb_page_draft_read / wb_page_draft_write 修改该 page.json。',
+    'page-local 静态事实也留在本页，不自动写进基座；引用基座用 base_refs；不要复制基座正文。',
+    '禁止写基座 canon（wb_write/wb_move/wb_delete/wb_restore）、图谱、优化台账、交接包；禁止启动其他子代理、shell、web。',
+    '无法确定的冲突/缺基座锚点写入 unresolved，交回 curator/optimizer；不要自行裁决。',
+    plan ? `curator 的构建规划：\n${plan}` : '',
+    '完成后返回 page draft 路径、entries 摘要和 unresolved；不要声称已 finalize 或写入 canon。',
+  ].filter(Boolean).join('\n\n')
+  const started = await subagents.startActivation({
+    provider: 'spawn',
+    label: '世界书增强页构建助手',
+    name: name ?? `${label}-${Date.now().toString(36)}`,
+    parent: exec.agent,
+    agentPreset: 'worldbook-enhancement-page-builder',
+    prompt: [{ type: 'text', text: prompt }],
+    ...childModelAgentOptions(context, 'enhancement-page-builder'),
+    delivery: 'parent', signal: startSignal(exec),
+  })
+  if (!started?.childId) throw wbError(CODES.EXPERT_UNAVAILABLE, 'enhancement-page-builder 子代理没有返回 childId。')
+  try {
+    bindSession(dataDir, started.childId, context.groupId)
+  } catch {
+    /* ignore */
+  }
+  context.ports.runtime.registerServiceMember({ dataDir, rootSessionId, childSessionId: started.childId, role: 'enhancement-page-builder', name: started.name ?? name ?? label })
+  trackChild({
+    context,
+    started,
+    role: 'enhancement-page-builder',
+    keepAlive: false,
+    handoffPath: args.handoffPath ?? null,
+    runId: pageRunId ?? args.runId ?? null,
+    plan: plan || `增强页 ${draft.pageId}`,
+    rootSessionId,
+    groupId: context.groupId,
+    dataDir,
+    onResult: () => {
+      if (!pageRunId) return
+      try {
+        recordPageBuilderFinished({
+          dataDir,
+          cwd: context.cwd,
+          runId: pageRunId,
+          pageId: draft.pageId,
+          childId: started.childId,
+          status: 'awaiting_review',
+        })
+      } catch {
+        /* 失败不阻断释放 */
+      }
+    },
+    onError: (error) => {
+      if (!pageRunId) return
+      try {
+        recordPageBuilderFinished({
+          dataDir,
+          cwd: context.cwd,
+          runId: pageRunId,
+          pageId: draft.pageId,
+          childId: started.childId,
+          status: 'failed',
+          errorText: String(error?.message ?? error),
+        })
+      } catch {
+        /* 失败不阻断释放 */
+      }
+    },
+  })
+  try {
+    if (pageRunId) {
+      recordPageBuilderStarted({
+        dataDir,
+        cwd: context.cwd,
+        runId: pageRunId,
+        pageId: draft.pageId,
+        profile,
+        baseRev: baseRev ?? draft.data?.base_snapshot_digest ?? null,
+        templateKey,
+        childId: started.childId,
+      })
+    }
+  } catch {
+    /* page 任务记录失败不阻断 builder 启动 */
+  }
+  return {
+    childId: started.childId,
+    name: started.name ?? name ?? label,
+    pageId: draft.pageId,
+    profile,
+    baseRev,
+    templateKey,
+    draftPath: draft.relFile,
+  }
+}
+
 function makeStartTool(deps) {
   return async (context, args = {}, exec) => {
     const { subagents, dataDir, presetOfAgent, hostMonitor } = deps
@@ -300,15 +422,17 @@ function makeStartTool(deps) {
     const callerIsOptimizer = preset === 'worldbook-optimizer'
     const callerIsCurator = preset === 'worldbook-curator'
     const callerIsHelper = preset === 'worldbook-optimizer-helper'
+    const callerIsCompleter = preset === 'worldbook-completer'
     const callerIsSourceReader = preset === 'worldbook-source-reader'
-    if (callerIsHelper || callerIsSourceReader) {
+    const callerIsPageBuilder = preset === 'worldbook-enhancement-page-builder'
+    if (callerIsHelper || callerIsCompleter || callerIsSourceReader || callerIsPageBuilder) {
       throw wbError(CODES.EXPERT_UNAVAILABLE, '当前专家角色不能启动新的专家子代理。', {
-        hint: 'helper/source-reader 只执行自身任务；由父代理启动专家，由 optimizer 启动 helper，由 curator 启动 source-reader。',
+        hint: 'helper/completer/source-reader/enhancement-page-builder 只执行自身任务；由父代理启动专家，由 optimizer 启动 helper，由 curator 启动增强页构建助手。',
       })
     }
-    if (callerIsCurator && role !== 'source-reader') {
-      throw wbError(CODES.EXPERT_UNAVAILABLE, 'curator 只能启动 source-reader。', {
-        hint: 'curator 不启动 curator/optimizer/helper；大来源交给 source-reader。',
+    if (callerIsCurator && !['enhancement-page-builder', 'source-reader'].includes(role)) {
+      throw wbError(CODES.EXPERT_UNAVAILABLE, 'curator 只能启动 source-reader 或 enhancement-page-builder（curator 的专属子构建器）。', {
+        hint: 'curator 不启动 curator/optimizer/helper；大来源交给 source-reader，增强页交给 enhancement-page-builder。',
       })
     }
     if (callerIsOptimizer && role !== 'helper') {
@@ -321,8 +445,13 @@ function makeStartTool(deps) {
         hint: '请由 optimizer 子代理调用 wb_expert_start(role=helper)。',
       })
     }
-    if (!['curator', 'optimizer', 'helper', 'source-reader'].includes(role)) {
-      throw wbError(CODES.INVALID_CONTENT, 'role 只能是 curator / optimizer / helper / source-reader。')
+    if (!callerIsCurator && role === 'enhancement-page-builder') {
+      throw wbError(CODES.EXPERT_UNAVAILABLE, 'enhancement-page-builder 只能由 curator 启动。', {
+        hint: '父代理先启动 curator；由 curator 按 page/profile 启动构建助手。',
+      })
+    }
+    if (!['curator', 'optimizer', 'helper', 'completer', 'source-reader', 'enhancement-page-builder'].includes(role)) {
+      throw wbError(CODES.INVALID_CONTENT, 'role 只能是 curator / optimizer / helper / completer / source-reader / enhancement-page-builder。')
     }
     if (!subagents || typeof subagents.startActivation !== 'function') {
       throw wbError(CODES.EXPERT_UNAVAILABLE, 'DSH subagents 服务不可用，无法启动专家子代理。')
@@ -334,7 +463,7 @@ function makeStartTool(deps) {
     let resumeRecord = null
     if (context) {
       const handoffRun = args.handoffPath ? loadHandoffFile(context.cwd, args.handoffPath)?.runId ?? null : null
-      budgetRunId = String(args.runId ?? handoffRun ?? '').trim()
+      budgetRunId = String(args.runId ?? args.pageRunId ?? handoffRun ?? '').trim()
       if (budgetRunId) {
         const prior = (() => { try { return readTaskSteps(context, budgetRunId) } catch { return null } })()
         priorBudget = prior?.budget ?? null
@@ -361,7 +490,7 @@ function makeStartTool(deps) {
         }
       }
     }
-    if (role === 'source-reader') {
+    if (role === 'source-reader' || role === 'enhancement-page-builder') {
       const check = hostMonitor?.preflightRole?.(role) ?? { ok: false, reason: 'host-monitor-missing' }
       if (!check.ok) {
         throw wbError(CODES.EXPERT_UNAVAILABLE, `Host 监控不可用，拒绝启动 ${role} 子代理。`, {
@@ -381,6 +510,20 @@ function makeStartTool(deps) {
         throw wbError(CODES.EXPERT_UNAVAILABLE, '专家预算接近上限，当前运行中的专家未结束前不再并发启动。', { hint: '等待现有专家完成或由用户调整预算。', data: { budget: priorBudget, runId: budgetRunId } })
       }
       maxActive = 1
+    }
+    let completerGrant = null
+    if (role === 'completer') {
+      const grantId = String(args.grantId ?? '').trim()
+      if (!grantId) throw wbError(CODES.EXPERT_UNAVAILABLE, '补完专家需要可信用户 grantId；不能用 userConfirmed 自报授权。', {
+        hint: '由专用弹窗/面板为用户生成一次性 grant 后再启动 completer。',
+        data: { role: 'completer', grantRequired: true },
+      })
+      const verified = verifyCompleterGrant({ dataDir, cwd: context.cwd, id: grantId, sessionId: rootSessionId })
+      if (!verified.ok) throw wbError(CODES.EXPERT_UNAVAILABLE, `补完专家 grant 不可用：${verified.reason}`, {
+        hint: 'grant 必须未消费、未过期、属于当前会话；请由用户重新确认授权。',
+        data: { role: 'completer', grantId, reason: verified.reason },
+      })
+      completerGrant = verified.grant
     }
     if (role === 'source-reader') {
       const source = String(args.source ?? args.path ?? '').trim()
@@ -412,7 +555,7 @@ function makeStartTool(deps) {
         const seenRanges = new Set()
         const seenHashes = new Map()
         let hashPort = null
-        try { hashPort = context.ports?.hash ?? portOf('hash') } catch { hashPort = null }
+        try { hashPort = context.ports?.hash ?? null } catch { hashPort = null }
         for (const item of budget.large) {
           const lines = String(sourceTexts.get(item.path) ?? '').split(/\r?\n/)
           for (const chunk of item.chunks ?? []) {
@@ -486,6 +629,129 @@ function makeStartTool(deps) {
     }
     verifyTrustedStartHandoff({ cwd: context.cwd, dataDir, handoffPath: args.handoffPath, context, role })
 
+    if (role === 'enhancement-page-builder') {
+      let pageId = String(args.pageId ?? '').trim()
+      let profile = String(args.profile ?? '').trim()
+      let baseRev = String(args.baseRev ?? '').trim() || null
+      let templateKey = String(args.templateKey ?? '').trim() || null
+      const pageRunId = args.runId ?? (args.handoffPath ? loadHandoffFile(context.cwd, args.handoffPath)?.runId : null)
+      if (args.autoDispatch === true && pageRunId && !pageId) {
+        const max = Math.max(1, Math.min(Number(maxActive) || 4, 4))
+        const builders = []
+        for (let i = 0; i < max; i += 1) {
+          const picked = nextPageTask({ dataDir, cwd: context.cwd, runId: pageRunId })
+          if (!picked?.task) break
+          const nextPageId = String(picked.task.pageId ?? '').trim()
+          const nextProfile = String(args.profile ?? picked.task.profile ?? '').trim()
+          if (!nextPageId || !nextProfile) break
+          const child = await startPageBuilderChild({
+            subagents,
+            exec,
+            dataDir,
+            context,
+            rootSessionId,
+            plan: plan || `并行增强页 ${nextPageId}`,
+            args,
+            pageRunId,
+            pageId: nextPageId,
+            profile: nextProfile,
+            baseRev: args.baseRev ?? picked.task.baseRev ?? null,
+            templateKey: args.templateKey ?? picked.task.templateKey ?? null,
+            label: 'enhancement-page-builder',
+            name: `builder-${Date.now().toString(36)}-${i + 1}`,
+          })
+          builders.push(child)
+        }
+        return { ok: true, role: 'enhancement-page-builder', builders, group: context.groupId }
+      }
+      if (!pageId && pageRunId) {
+        const picked = nextPageTask({ dataDir, cwd: context.cwd, runId: pageRunId })
+        if (picked?.task) {
+          pageId = String(picked.task.pageId ?? '').trim()
+          profile = profile || String(picked.task.profile ?? '').trim()
+          baseRev = baseRev ?? picked.task.baseRev ?? null
+          templateKey = templateKey ?? picked.task.templateKey ?? null
+        }
+      }
+      if (!pageId) {
+        throw wbError(CODES.INVALID_CONTENT, 'enhancement-page-builder 需要 pageId，或需要带已登记的 page 任务的 runId。', {
+          hint: 'curator 先 planPageTask 或显式传 pageId；builder 只构建这个 page 的草稿。',
+        })
+      }
+      if (!profile) {
+        throw wbError(CODES.INVALID_CONTENT, 'enhancement-page-builder 需要 profile。', {
+          hint: 'profile 例如 trpg_module / trpg_rulebook / game_setting / novel_setting。',
+        })
+      }
+      const draft = ensurePageDraft(context, { pageId, profile, baseRev, templateKey, runId: args.runId ?? null })
+      const profileTemplate = templateForProfile(profile, templateKey)
+      const profileSkill = profileSkillFor(profile, context)
+      const prompt = [
+        '你是 curator 的专属增强页构建助手（enhancement-page-builder）。',
+        `page_id：${draft.pageId}`,
+        `profile：${profile}`,
+        `base_rev：${baseRev ?? '（curator 未提供；在 draft 中保留 null）'}`,
+        `page draft 文件（相对工作区）：${draft.relFile}`,
+        profileTemplate?.text ? `本 profile 的设定集模板：\n${profileTemplate.text}` : '',
+        profileSkill ? `本 profile 的专属 skill：${profileSkill}（可用时先加载它，遵循其 entry_role/visibility/base_refs 边界）` : '',
+        '只读取基座和已确认来源；只使用 wb_page_draft_read / wb_page_draft_write 修改该 page.json。',
+        'page-local 静态事实也留在本页，不自动写进基座；引用基座用 base_refs；不要复制基座正文。',
+        '禁止写基座 canon（wb_write/wb_move/wb_delete/wb_restore）、图谱、优化台账、交接包；禁止启动其他子代理、shell、web。',
+        '无法确定的冲突/缺基座锚点写入 unresolved，交回 curator/optimizer；不要自行裁决。',
+        plan ? `curator 的构建规划：\n${plan}` : '',
+        '完成后返回 page draft 路径、entries 摘要和 unresolved；不要声称已 finalize 或写入 canon。',
+      ].filter(Boolean).join('\n\n')
+      const label = String(args.label ?? 'enhancement-page-builder').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 24) || 'enhancement-builder'
+      const name = String(args.name ?? `${label}-${Date.now().toString(36)}`).toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 32)
+      const started = await subagents.startActivation({
+        provider: 'spawn',
+        label: '世界书增强页构建助手',
+        name,
+        parent: exec.agent,
+        agentPreset: 'worldbook-enhancement-page-builder',
+        prompt: [{ type: 'text', text: prompt }],
+        ...childModelAgentOptions(context, 'enhancement-page-builder'),
+        delivery: 'parent', signal: startSignal(exec),
+      })
+      if (!started?.childId) throw wbError(CODES.EXPERT_UNAVAILABLE, 'enhancement-page-builder 子代理没有返回 childId。')
+      try {
+        bindSession(dataDir, started.childId, context.groupId)
+      } catch {
+        /* ignore */
+      }
+      context.ports.runtime.registerServiceMember({ dataDir, rootSessionId, childSessionId: started.childId, role: 'enhancement-page-builder', name: started.name ?? name })
+      trackChild({ context, started, role: 'enhancement-page-builder', keepAlive: false, handoffPath: args.handoffPath ?? null, runId: args.runId ?? null, plan: plan || `增强页 ${draft.pageId}`, rootSessionId, groupId: context.groupId, dataDir })
+      try {
+        const handoffRunId = pageRunId
+        if (handoffRunId) {
+          recordPageBuilderStarted({
+            dataDir,
+            cwd: context.cwd,
+            runId: handoffRunId,
+            pageId: draft.pageId,
+            profile,
+            baseRev: baseRev ?? draft.data?.base_snapshot_digest ?? null,
+            templateKey,
+            childId: started.childId,
+          })
+        }
+      } catch {
+        /* page 任务记录失败不阻断 builder 启动 */
+      }
+      return {
+        ok: true,
+        role: 'enhancement-page-builder',
+        childId: started.childId,
+        name: started.name ?? name,
+        pageId: draft.pageId,
+        profile,
+        baseRev,
+        templateKey,
+        draftPath: draft.relFile,
+        group: context.groupId,
+      }
+    }
+
     if (role === 'helper') {
       const mode = String(args.context ?? 'fresh').trim().toLowerCase() === 'inherit' ? 'inherit' : 'fresh'
       const name = safeHelperName(args.name ?? args.label ?? 'helper')
@@ -547,6 +813,52 @@ function makeStartTool(deps) {
         name: started.name ?? name,
         outputPath,
         group: context.groupId,
+      }
+    }
+
+    if (role === 'completer') {
+      const handoff = loadHandoffFile(context.cwd, args.handoffPath)
+      const targetGroup = handoff?.group?.gid ?? context.groupId
+      const runId = handoff?.runId ?? args.runId ?? newRunId()
+      const decisionRef = String(args.decisionRef ?? completerGrant?.decision_ref ?? '').trim()
+      const prompt = buildCompleterTaskPrompt({
+        handoffPath: args.handoffPath,
+        taskPath: handoff?.taskPath ?? '',
+        runId,
+        decisionRef,
+        plan,
+      })
+      const name = String(args.name ?? 'completer').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 32) || 'completer'
+      const started = await subagents.startActivation({
+        provider: 'spawn',
+        label: '世界书设定补完专家',
+        name,
+        parent: exec.agent,
+        agentPreset: 'worldbook-completer',
+        prompt: [{ type: 'text', text: prompt }],
+        ...childModelAgentOptions(context, 'completer'),
+        delivery: 'parent', signal: startSignal(exec),
+      })
+      if (!started?.childId) throw wbError(CODES.EXPERT_UNAVAILABLE, 'completer 子代理没有返回 childId。')
+      const consumed = consumeCompleterGrant({ dataDir, cwd: context.cwd, id: args.grantId, sessionId: rootSessionId })
+      if (!consumed?.consumed) throw wbError(CODES.EXPERT_UNAVAILABLE, 'completer grant 已被消费。')
+      try {
+        bindSession(dataDir, started.childId, targetGroup)
+      } catch {
+        /* ignore */
+      }
+      context.ports.runtime.registerServiceMember({ dataDir, rootSessionId, childSessionId: started.childId, role: 'completer', name: started.name ?? name })
+      trackChild({ context, started, role: 'completer', keepAlive: false, handoffPath: args.handoffPath, runId, plan, rootSessionId, groupId: targetGroup, dataDir })
+      return {
+        ok: true,
+        role: 'completer',
+        childId: started.childId,
+        name: started.name ?? name,
+        runId,
+        handoffPath: args.handoffPath,
+        decisionRef,
+        grantId: String(args.grantId ?? ''),
+        group: targetGroup,
       }
     }
 
@@ -785,7 +1097,7 @@ function makeReleaseTool(deps) {
     const callerRootSessionId = callerService?.rootSessionId ?? parentSession
     const record = selectChildForRelease([...ACTIVE_CHILDREN.values()], { rootSessionId: callerRootSessionId, name, childId })
     if (!record) throw wbError(CODES.NOT_FOUND, '没有找到该活跃专家子代理。', { data: { name, childId } })
-    if (preset === 'worldbook-curator' || preset === 'worldbook-optimizer-helper') {
+    if (preset === 'worldbook-curator' || preset === 'worldbook-optimizer-helper' || preset === 'worldbook-completer') {
       throw wbError(CODES.EXPERT_UNAVAILABLE, '当前角色不能释放 optimizer。')
     }
     const restartDoc = record.role === 'optimizer'

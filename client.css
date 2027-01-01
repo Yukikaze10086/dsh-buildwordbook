@@ -160,6 +160,12 @@ textarea.wb-input{height:auto;min-height:92px;resize:vertical;line-height:1.6}
 /* 世界书提示词与增强（2026-12-29 定版）：显示框 → 四种注入预设 → 增强类型下拉（默认折叠） → 确认行 */
 .wb-promptEditor{gap:8px}
 .wb-promptDisplay{min-height:140px;line-height:1.6}
+.wb-enhancementTypes>.wb-ddHead{padding:6px 8px;border:.5px solid var(--dsw-alias-border-l2);border-radius:8px;background-color:var(--dsw-alias-bg-layer-1)}
+.wb-enhancementTypes>.wb-ddBody{padding:6px 2px 0;max-height:none;overflow:visible}
+.wb-enhanceType{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;cursor:pointer;color:var(--dsw-alias-label-primary);font:var(--dsw-font-xxs-12)}
+.wb-enhanceType:hover{background:var(--dsw-alias-interactive-bg-hover)}
+.wb-enhanceType input{flex:none;margin:0}
+.wb-enhanceType.on{color:var(--dsw-alias-state-business-primary);font-weight:600}
 .wb-promptConfirm{margin-top:2px}
 .wb-field{display:flex;flex-direction:column;gap:5px}
 .wb-field+.wb-field{margin-top:10px}

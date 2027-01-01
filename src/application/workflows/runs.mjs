@@ -22,6 +22,9 @@ const {
   recordOptimizerSignal: dbRecordOptimizerSignal,
   latestPendingOptimizerSignal: dbLatestPendingOptimizerSignal,
   acknowledgeOptimizerSignal: dbAcknowledgeOptimizerSignal,
+  createCompleterGrant: dbCreateCompleterGrant,
+  getCompleterGrant: dbGetCompleterGrant,
+  consumeCompleterGrant: dbConsumeCompleterGrant,
   resumableTasks,
   startRun,
   recordAuditEvent,
@@ -31,6 +34,10 @@ import { CODES, wbError, nowIso } from '../../kernel/index.mjs'
 
 function expertTaskId(runId, role) {
   return `${runId}:expert:${role}`
+}
+
+function pageTaskId(runId, pageId) {
+  return `${runId}:page:${pageId}`
 }
 
 function withDb({ dataDir = null, cwd = null, now = null }, fn) {
@@ -102,6 +109,29 @@ function ensureExpertTask(db, { runId, role, groupId = null, now = null, maxAtte
   return id
 }
 
+function ensurePageTask(db, { runId, pageId, profile = null, baseRev = null, templateKey = null, now = null, maxAttempts = 3 }) {
+  const id = pageTaskId(runId, pageId)
+  const existing = db.prepare('SELECT id FROM tasks WHERE id = ?').get(id)
+  if (!existing) {
+    createTask(db, {
+      runId,
+      id,
+      kind: 'enhancement-page',
+      title: String(pageId),
+      spec: { pageId, profile, baseRev, templateKey },
+      sourcePath: null,
+      sourceRange: null,
+      maxAttempts,
+      now,
+    })
+  }
+  return id
+}
+
+/**
+ * delegateStart 成功后建立运行；专家角色按 curator → optimizer 顺序建任务边。
+ * 非专家任务也会建立 run（没有专家任务节点），供后续用量/恢复查询。
+ */
 export function recordDelegateRun({ dataDir = null, cwd, runId, sessionId = null, task = null, now = null } = {}) {
   if (!cwd || !runId) throw new Error('workflow run 需要 cwd/runId')
   return withDb({ dataDir, cwd, now }, (db) => {
@@ -153,6 +183,233 @@ export function recordExpertStarted({ dataDir = null, cwd, runId, role, childId 
       now,
     })
     return { ok: Boolean(lease?.ok), taskId, lease }
+  })
+}
+
+/** curator 启动 enhancement-page-builder 时，把页面构建挂到 run 的 enhancement-page 任务节点。 */
+export function recordPageBuilderStarted({
+  dataDir = null,
+  cwd,
+  runId,
+  pageId,
+  profile = null,
+  baseRev = null,
+  templateKey = null,
+  childId = null,
+  now = null,
+} = {}) {
+  if (!cwd || !runId || !pageId) return null
+  return withDb({ dataDir, cwd, now }, (db) => {
+    ensureRunAndWorkspace(db, { cwd, runId, now })
+    const taskId = ensurePageTask(db, { runId, pageId, profile, baseRev, templateKey, now })
+    const lease = leaseTask(db, { taskId, leaseOwner: childId ?? `page:${pageId}`, now })
+    recordRunEvent(db, {
+      runId,
+      taskId,
+      type: 'page.builder.started',
+      actor: childId ?? `page:${pageId}`,
+      data: { pageId, profile, baseRev, lease },
+      now,
+    })
+    return { ok: Boolean(lease?.ok), taskId, lease }
+  })
+}
+
+/** builder 子代理结束：成功结束进入 awaiting_review（等 curator finalize），异常进入 failed。 */
+export function recordPageBuilderFinished({
+  dataDir = null,
+  cwd,
+  runId,
+  pageId,
+  childId = null,
+  status = 'awaiting_review',
+  errorText = null,
+  now = null,
+} = {}) {
+  if (!cwd || !runId || !pageId) return null
+  return withDb({ dataDir, cwd, now }, (db) => {
+    const taskId = pageTaskId(runId, pageId)
+    const row = db.prepare('SELECT status FROM tasks WHERE id = ?').get(taskId)
+    if (!row) return { ok: false, missing: true }
+    if (row.status === 'verified') return { ok: true, taskId, previous: row.status, ignored: true }
+    const nextStatus = status === 'failed' ? 'failed' : 'awaiting_review'
+    db.prepare(
+      'UPDATE tasks SET status = ?, lease_owner = NULL, lease_until = NULL, error_code = ?, error_text = ?, finished_at = ? WHERE id = ?',
+    ).run(nextStatus, nextStatus === 'failed' ? 'PAGE_BUILDER_FAILED' : null, nextStatus === 'failed' ? String(errorText ?? 'page builder failed') : null, new Date(typeof now === 'function' ? now() : now ?? Date.now()).toISOString(), taskId)
+    recordRunEvent(db, {
+      runId,
+      taskId,
+      type: 'page.builder.finished',
+      actor: childId ?? `page:${pageId}`,
+      data: { pageId, status: nextStatus, errorText: nextStatus === 'failed' ? String(errorText ?? '') : null },
+      now,
+    })
+    return { ok: true, taskId, status: nextStatus, previous: row.status }
+  })
+}
+
+/** curator 预先登记一个待构建 page 任务；不会立即 lease。 */
+export function planPageTask({
+  dataDir = null,
+  cwd,
+  runId,
+  pageId,
+  profile = null,
+  baseRev = null,
+  templateKey = null,
+  now = null,
+} = {}) {
+  if (!cwd || !runId || !pageId) return null
+  return withDb({ dataDir, cwd, now }, (db) => {
+    ensureRunAndWorkspace(db, { cwd, runId, now })
+    const taskId = ensurePageTask(db, { runId, pageId, profile, baseRev, templateKey, now })
+    recordRunEvent(db, {
+      runId,
+      taskId,
+      type: 'page.planned',
+      actor: 'curator',
+      data: { pageId, profile, baseRev, templateKey },
+      now,
+    })
+    return { ok: true, taskId, pageId: String(pageId), profile, baseRev, templateKey }
+  })
+}
+
+/** 取当前 run 下一个可执行的 enhancement-page 任务（pending/stale/failed 且依赖满足）。 */
+export function nextPageTask({ dataDir = null, cwd, runId, now = null } = {}) {
+  if (!cwd || !runId) return null
+  return withDb({ dataDir, cwd, now }, (db) => {
+    const at = new Date(typeof now === 'function' ? now() : now ?? Date.now()).toISOString()
+    const pageTasks = listTasks(db, runId).filter((task) => task.kind === 'enhancement-page')
+    for (const task of pageTasks) {
+      if (task.status === 'running' && task.lease_until && String(task.lease_until) <= at) {
+        db.prepare(
+          "UPDATE tasks SET status = 'stale', lease_owner = NULL, lease_until = NULL, error_code = 'PAGE_LEASE_EXPIRED', error_text = ? WHERE id = ?",
+        ).run('page builder lease expired', task.id)
+        recordRunEvent(db, {
+          runId,
+          taskId: task.id,
+          type: 'page.lease_expired',
+          actor: 'host',
+          data: { taskId: task.id, previousStatus: 'running', leaseUntil: task.lease_until },
+          now,
+        })
+      }
+      if (task.status === 'failed' && Number(task.attempts) >= Number(task.max_attempts ?? 3)) {
+        db.prepare(
+          "UPDATE tasks SET status = 'exhausted', error_code = 'PAGE_ATTEMPTS_EXHAUSTED', error_text = ?, lease_owner = NULL, lease_until = NULL WHERE id = ?",
+        ).run('page builder attempts exhausted', task.id)
+        recordRunEvent(db, {
+          runId,
+          taskId: task.id,
+          type: 'page.attempts_exhausted',
+          actor: 'host',
+          data: { taskId: task.id, attempts: task.attempts, maxAttempts: task.max_attempts ?? 3 },
+          now,
+        })
+      }
+    }
+    const next = resumableTasks(db, runId)
+    const pageTask = next.candidates.find((task) => task.kind === 'enhancement-page')
+    if (!pageTask) return { ok: true, task: null, remaining: 0 }
+    let spec = {}
+    try { spec = JSON.parse(pageTask.spec_json || '{}') } catch { spec = {} }
+    return {
+      ok: true,
+      task: {
+        taskId: pageTask.id,
+        pageId: spec.pageId ?? pageTask.title,
+        profile: spec.profile ?? null,
+        baseRev: spec.baseRev ?? null,
+        templateKey: spec.templateKey ?? null,
+        status: pageTask.status,
+      },
+      remaining: next.candidates.filter((item) => item.kind === 'enhancement-page').length,
+    }
+  })
+}
+
+export function listPageTasks({ dataDir = null, cwd, runId, now = null } = {}) {
+  if (!cwd || !runId) return []
+  return withDb({ dataDir, cwd, now }, (db) => {
+    return listTasks(db, runId)
+      .filter((task) => task.kind === 'enhancement-page')
+      .map((task) => {
+        let spec = {}
+        try { spec = JSON.parse(task.spec_json || '{}') } catch { spec = {} }
+        return {
+          taskId: task.id,
+          pageId: spec.pageId ?? task.title,
+          profile: spec.profile ?? null,
+          baseRev: spec.baseRev ?? null,
+          templateKey: spec.templateKey ?? null,
+          status: task.status,
+          attempts: task.attempts,
+          errorCode: task.error_code ?? null,
+          errorText: task.error_text ?? null,
+          leaseUntil: task.lease_until ?? null,
+        }
+      })
+  }) ?? []
+}
+
+/** 用户/宿主显式把失败/过期的 page 任务放回 pending；不会直接启动 builder。 */
+export function retryPageTask({ dataDir = null, cwd, runId, taskId, now = null } = {}) {
+  if (!cwd || !runId || !taskId) return null
+  return withDb({ dataDir, cwd, now }, (db) => {
+    const row = db.prepare("SELECT id, kind, status FROM tasks WHERE id = ? AND run_id = ?").get(String(taskId), String(runId))
+    if (!row || row.kind !== 'enhancement-page') return { ok: false, missing: true }
+    if (!['failed', 'stale', 'exhausted'].includes(row.status)) return { ok: false, status: row.status }
+    db.prepare("UPDATE tasks SET status = 'pending', attempts = 0, lease_owner = NULL, lease_until = NULL, error_code = NULL, error_text = NULL WHERE id = ?").run(String(taskId))
+    recordRunEvent(db, {
+      runId,
+      taskId,
+      type: 'page.retried',
+      actor: 'user',
+      data: { previousStatus: row.status },
+      now,
+    })
+    return { ok: true, taskId: String(taskId), status: 'pending' }
+  })
+}
+
+export function recordPageFinalized({
+  dataDir = null,
+  cwd,
+  runId,
+  pageId,
+  artifactPath = null,
+  digest = null,
+  validator = 'page.finalize',
+  now = null,
+} = {}) {
+  if (!cwd || !runId || !pageId) return null
+  return withDb({ dataDir, cwd, now }, (db) => {
+    ensureRunAndWorkspace(db, { cwd, runId, now })
+    const taskId = ensurePageTask(db, { runId, pageId, now })
+    const receipt = recordReceipt(db, {
+      taskId,
+      status: 'verified',
+      validator,
+      validatorVersion: '2.2.1',
+      artifactPaths: artifactPath ? [artifactPath] : [],
+      artifactDigest: digest,
+      now,
+    })
+    recordRunEvent(db, {
+      runId,
+      taskId,
+      type: 'page.verified',
+      actor: 'host',
+      data: { pageId, validator, digest },
+      now,
+    })
+    const tasks = listTasks(db, runId)
+    const pageTasks = tasks.filter((item) => item.kind === 'enhancement-page')
+    if (pageTasks.length > 0 && pageTasks.every((item) => item.status === 'verified')) {
+      // 只收束页面任务；run 的最终状态仍由 curator/optimizer 专家任务决定。
+    }
+    return { ok: true, taskId, receipt }
   })
 }
 
@@ -284,3 +541,43 @@ export function acknowledgeOptimizerSignal({ dataDir = null, cwd, id, status = '
   return withDb({ dataDir, cwd, now }, (db) => dbAcknowledgeOptimizerSignal(db, { id, status, now }))
 }
 
+export function createCompleterGrant({ dataDir = null, cwd, runId = null, sessionId = null, handoffPath, decisionRef, scope = {}, now = null } = {}) {
+  if (!cwd || !handoffPath) return null
+  const trustedSessionId = String(sessionId ?? '').trim()
+  if (!trustedSessionId) throw wbError(CODES.WORKSPACE_UNRESOLVED, 'completer grant 需要会话身份，拒绝生成无主 grant。')
+  const trustedDecisionRef = String(decisionRef ?? '').trim()
+  if (!trustedDecisionRef) throw wbError(CODES.INVALID_CONTENT, 'completer grant 需要用户确认的 decisionRef，不能伪造默认值。')
+  const expiresAt = new Date(Date.parse(new Date(typeof now === 'function' ? now() : now ?? Date.now()).toISOString()) + 10 * 60 * 1000).toISOString()
+  return withDb({ dataDir, cwd, now }, (db) => {
+    const { workspaceId } = ensureRunAndWorkspace(db, { cwd, runId: runId ?? `completer-${Date.now()}`, sessionId: trustedSessionId, now })
+    return dbCreateCompleterGrant(db, { workspaceId, runId, sessionId: trustedSessionId, handoffPath, decisionRef: trustedDecisionRef, scope, expiresAt, createdBy: 'panel-user', now })
+  })
+}
+
+export function verifyCompleterGrant({ dataDir = null, cwd, id, sessionId = null, now = null } = {}) {
+  if (!cwd || !id) return { ok: false, reason: 'missing' }
+  return withDb({ dataDir, cwd, now }, (db) => {
+    const row = dbGetCompleterGrant(db, id)
+    if (!row) return { ok: false, reason: 'not-found' }
+    if (row.consumed_at) return { ok: false, reason: 'used' }
+    if (String(row.expires_at) < new Date(typeof now === 'function' ? now() : now ?? Date.now()).toISOString()) return { ok: false, reason: 'expired' }
+    const trustedSessionId = String(sessionId ?? '').trim()
+    if (!trustedSessionId || !row.session_id || String(row.session_id) !== trustedSessionId) return { ok: false, reason: 'session' }
+    const currentWorkspaceId = ensureWorkspace(db, { rootPath: cwd, now })
+    if (!row.workspace_id || String(row.workspace_id) !== String(currentWorkspaceId)) return { ok: false, reason: 'workspace' }
+    return { ok: true, grant: row }
+  })
+}
+
+export function consumeCompleterGrant({ dataDir = null, cwd, id, sessionId = null, now = null } = {}) {
+  if (!cwd || !id) return null
+  const trustedSessionId = String(sessionId ?? '').trim()
+  if (!trustedSessionId) return null
+  return withDb({ dataDir, cwd, now }, (db) => {
+    const row = dbGetCompleterGrant(db, id)
+    if (!row || !row.session_id || String(row.session_id) !== trustedSessionId) return null
+    const currentWorkspaceId = ensureWorkspace(db, { rootPath: cwd, now })
+    if (!row.workspace_id || String(row.workspace_id) !== String(currentWorkspaceId)) return null
+    return dbConsumeCompleterGrant(db, { id, now })
+  })
+}
