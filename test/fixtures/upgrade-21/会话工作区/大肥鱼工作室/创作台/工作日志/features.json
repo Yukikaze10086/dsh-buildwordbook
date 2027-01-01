@@ -1,0 +1,10 @@
+{
+  "read": true,
+  "search": true,
+  "write": true,
+  "delete": true,
+  "append": true,
+  "export": true,
+  "graph": true,
+  "validate": true
+}

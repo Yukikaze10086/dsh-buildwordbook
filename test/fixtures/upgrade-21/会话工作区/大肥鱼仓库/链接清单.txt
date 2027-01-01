@@ -1,0 +1,4 @@
+# 世界全书助手 · 网页链接
+# 一行一个链接；以 # 开头的行会被忽略。
+# 示例（把 xxxxxxxx 换成你自己的分享 id，再删掉这一行前面的 # ）：
+# https://chat.deepseek.com/share/xxxxxxxxxxxxxxxx
