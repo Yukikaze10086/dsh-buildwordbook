@@ -3346,13 +3346,15 @@
 
                 h(
                   'div',
-                  { className: 'wb-stepBar', key: 'stepBar' },
+                  { className: 'wb-stepBar', key: 'stepBar', role: 'tablist', 'aria-label': '新手引导页签' },
                   ...ONBOARD_STEPS.map((step, index) =>
                     h(
                       'span',
                       {
                         className: `wb-stepChip${index === onboardStepSafe ? ' on' : ''}${index < onboardStepSafe ? ' done' : ''}`,
                         key: step.key,
+                        role: 'tab',
+                        'aria-selected': index === onboardStepSafe,
                         title: `跳到「${step.title}」`,
                         onClick: () => setOnboardStep(index),
                       },

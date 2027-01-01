@@ -5,7 +5,7 @@
 //   ② `saveOnboarding` 落 profile 级文件，status 立刻变 true；
 //   ③ 面板动作 `onboarding` 走得通（不是只写了函数）；
 //   ④ `seen:false` 能把引导放回来（重看 / 测试需要）；
-//   ⑤ 引导内容包含用户点名的四块：导入 / 面板介绍 / 设置介绍 / 开始使用；
+//   ⑤ 引导内容包含五个页签：快速使用 / 载入 / 执行 / 产出 / 设定集怎么做；
 //   ⑥ 客户端三处接线还在（自动弹、顶栏「引导」、结束时回写服务端）。
 import fs from 'node:fs'
 import path from 'node:path'
@@ -67,7 +67,7 @@ export const suite = {
 
       // ⑤ 引导正文包含用户点名的模块
       const clientSrc = fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8')
-      for (const title of ['导入', '面板介绍', '设置介绍', '开始使用']) {
+      for (const title of ['插件快速使用', '载入区讲解', '执行区讲解', '产出区讲解', '想要什么样的设定集？']) {
         t.includes(clientSrc, `title: '${title}'`, `引导应有「${title}」这一步`)
       }
       t.includes(clientSrc, '新手上路', '引导浮层标题')

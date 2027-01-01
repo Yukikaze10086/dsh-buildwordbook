@@ -987,7 +987,7 @@
           'button',
           {
             className: 'wb-btn',
-            title: '再看一遍新手引导（导入 / 面板介绍 / 设置介绍 / 开始使用）',
+            title: '再看一遍新手引导（快速使用 / 载入 / 执行 / 产出 / 设定集怎么做）',
             onClick: () => {
               setOnboardStep(0)
               setOnboardOpen(true)

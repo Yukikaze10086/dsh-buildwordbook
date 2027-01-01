@@ -40,9 +40,9 @@ export const suite = {
       t.includes(client, "'确认'", 'client.js 有确认按钮')
       t.includes(client, "'驳回'", 'client.js 有驳回按钮')
       t.includes(client, "decision === 'confirm' ? '面板按钮确认' : '面板按钮驳回'", 'client.js 按钮携带用户确认/驳回依据')
-      t.includes(client, '2027-01-01.16', 'client.js 构建号已升到 .12')
+      t.includes(client, '2027-01-01.17', 'client.js 构建号已升到 .12')
       const clientBuilt = JSON.parse(fs.readFileSync(new URL('../../.client-build.json', import.meta.url), 'utf8'))
-      t.eq(clientBuilt.build, '2027-01-01.16', '.client-build.json 指纹记录的构建号 .12')
+      t.eq(clientBuilt.build, '2027-01-01.17', '.client-build.json 指纹记录的构建号 .12')
       const viewSource = fs.readFileSync(new URL('../../src/interface/client/sections/worldbook-view.js', import.meta.url), 'utf8')
       t.includes(viewSource, "summary: '世界书提示词',\n          defaultOpen: false,", '提示词卡片默认折叠（避免首屏占用空间）')
     } finally { ws.cleanup() }

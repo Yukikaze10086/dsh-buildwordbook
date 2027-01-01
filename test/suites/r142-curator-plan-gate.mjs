@@ -27,6 +27,6 @@ export const suite = {
     t.includes(logic, '}, [selectionKey, runMode, runExperts.curator, runExperts.optimizer])', '会话/方案/专家变化重置确认')
     t.includes(client, 'const planRiskLines = []', '构建产物包含方案风险卡')
     t.includes(client, '请先复核并勾选「整理方案与断言卡」', '构建产物包含方案门提示')
-    t.includes(client, '2027-01-01.16', '构建产物构建号为 .12')
+    t.includes(client, '2027-01-01.17', '构建产物构建号为 .12')
   },
 }
