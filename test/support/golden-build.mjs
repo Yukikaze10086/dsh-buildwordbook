@@ -10,11 +10,12 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { scanShortdocs, buildRoleResolver } from '../../src/shortdoc.mjs'
-import { buildWorldbookFromDocs, buildMentionIndex } from '../../src/docs-to-worldbook.mjs'
-import { renderWorldbookHtml } from '../../src/render/html.mjs'
-import { renderMindmapHtml, renderMindmapMarkdown, renderMindmapJson } from '../../src/mindmap.mjs'
-import { validateEntriesDocument } from '../../src/entries.mjs'
+import { scanShortdocs, buildRoleResolver } from '../../src/infrastructure/fs/index.mjs'
+import { nodeFilePort } from '../../src/infrastructure/fs/index.mjs'
+import { buildWorldbookFromDocs, buildMentionIndex } from '../../src/application/export/index.mjs'
+import { renderWorldbookHtml } from '../../src/infrastructure/render/index.mjs'
+import { renderMindmapHtml, renderMindmapMarkdown, renderMindmapJson } from '../../src/application/export/index.mjs'
+import { validateEntriesDocument } from '../../src/domain/entries/index.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 
@@ -27,14 +28,14 @@ const FIXTURE_CWD = path.join(ROOT, 'test/fixtures/workspace')
 const FIXTURE_TITLE = '示例设定书'
 
 /** 夹具里所有条目引用的来源文件（相对工作区）。 */
-const SAMPLE_SOURCE = '大肥鱼仓库/投递/示例稿.txt'
+const SAMPLE_SOURCE = '大肥鱼仓库/未分组/投递/示例稿.txt'
 
 /**
  * 夹具声明的来源必须**真的存在且已确认**。
  *
  * 以前 resolver 传 `manifest: null`，于是每次扫描都吐 13 条
  * 「还没有已确认的来源清单 / 暂无法判层」—— 夹具在示范一种插件自己判为错的写法。
- * 这里补一份已确认清单（路径按工作区解析成绝对路径，见 src/core/sources.mjs 的同类处理）。
+ * 这里补一份已确认清单（路径按工作区解析成绝对路径，见 src/application/sources/index.mjs 的同类处理）。
  */
 function fixtureManifest() {
   return {
@@ -54,8 +55,8 @@ function fixtureManifest() {
  */
 export function buildFixtures() {
   const repoDir = path.join(FIXTURE_CWD, '大肥鱼仓库')
-  const resolver = buildRoleResolver({ manifest: fixtureManifest(), cwd: FIXTURE_CWD, repoDir })
-  const scan = scanShortdocs({ docsDir: DOCS_DIR, resolver })
+  const resolver = buildRoleResolver({ manifest: fixtureManifest(), cwd: FIXTURE_CWD, repoDir, port: nodeFilePort })
+  const scan = scanShortdocs({ docsDir: DOCS_DIR, resolver, port: nodeFilePort })
   const mentionIndex = buildMentionIndex(scan.docs)
   const built = buildWorldbookFromDocs(
     { docs: scan.docs, scan },

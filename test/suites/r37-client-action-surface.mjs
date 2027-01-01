@@ -11,7 +11,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PIPELINE_ALIASES, coreActionOf } from '../../src/server/panel-legacy.mjs'
+import { PIPELINE_ALIASES, coreActionOf } from '../../src/interface/panel/index.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..', '..')

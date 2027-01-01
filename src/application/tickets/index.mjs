@@ -1,0 +1,3 @@
+// 2.2.1：application/tickets 公共入口。
+import { CONFLICT_WINDOW_MS, HISTORY_KEEP, WAITING_TTL_MS, WORKSPACE_TICKET_TTL_MS, WORKSPACE_TICKET_LABEL, ticketsFileOf, claimTicket, renewTicket, releaseTicket, changedSummary, ticketStatus, adjustTicket, currentManifestDigest, workspaceTicketKeyOf, claimWorkspaceTicket, renewWorkspaceTicket, releaseWorkspaceTicket } from './tickets.mjs'
+export { CONFLICT_WINDOW_MS, HISTORY_KEEP, WAITING_TTL_MS, WORKSPACE_TICKET_TTL_MS, WORKSPACE_TICKET_LABEL, ticketsFileOf, claimTicket, renewTicket, releaseTicket, changedSummary, ticketStatus, adjustTicket, currentManifestDigest, workspaceTicketKeyOf, claimWorkspaceTicket, renewWorkspaceTicket, releaseWorkspaceTicket }

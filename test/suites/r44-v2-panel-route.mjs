@@ -2,9 +2,9 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { ensureWorkspaceV2 } from '../../src/workspace-layout-v2.mjs'
+import { ensureWorkspaceV2 } from '../../src/infrastructure/fs/index.mjs'
 import { bootPlugin } from '../support/plugin.mjs'
-import { closeAllStores } from '../../src/store/index.mjs'
+import { closeAllStores } from '../../src/infrastructure/sqlite/index.mjs'
 
 export const suite = {
   name: 'r44/v2 面板路由（建组 · 扫描 · 确认 · 任务书）',

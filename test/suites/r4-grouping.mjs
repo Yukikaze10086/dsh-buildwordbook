@@ -13,12 +13,12 @@ import { bootPlugin } from '../support/plugin.mjs'
 const ROOT = new URL('../../', import.meta.url)
 const load = (rel) => import(new URL(rel, ROOT).href)
 
-const { createContext } = await load('src/core/context.mjs')
-const { openStoreCached, closeAllStores } = await load('src/store/index.mjs')
-const { createGroup } = await load('src/core/groups.mjs')
-const { bindSession } = await load('src/core/context.mjs')
-const dao = await load('src/store/dao.mjs')
-const { importSources, scanSources, confirmSelection, loadGroupMap, GROUP_MAP_FILE } = await load('src/panel/pipeline.mjs')
+const { createContext } = await load('src/application/workspace/index.mjs')
+const { openStoreCached, closeAllStores } = await load('src/infrastructure/sqlite/index.mjs')
+const { createGroup } = await load('src/application/workspace/index.mjs')
+const { bindSession } = await load('src/application/workspace/index.mjs')
+const dao = await load('src/infrastructure/sqlite/index.mjs')
+const { importSources, scanSources, confirmSelection, loadGroupMap, GROUP_MAP_FILE } = await load('src/application/workflows/index.mjs')
 
 const call = (plugin, ws, name, args, sessionId) => plugin.call(name, args, { cwd: ws.cwd, sessionId: sessionId ?? ws.sessionId })
 
@@ -32,9 +32,9 @@ export const suite = {
     {
       const ws = await makeWorkspace({ name: 'links-in-groups' })
       try {
-        const context = createContext({ cwd: ws.cwd, mode: 'rw' })
-        const group = createGroup({ db: context.db, name: '第二卷' })
-        t.ok(group?.gid && group.gid !== '00', '建了第二个组')
+        const context = ws.context
+        const group = ws.context.ports.workspace.createGroupV2(ws.context, { name: '第二卷' })
+        t.ok(group?.gid && group.gid !== '00', '建了第二个组（V2 注册表 + 组目录 + 组库）')
 
         const imported = await importSources(context, {
           links: [{ url: 'https://example.com/外部页', name: '外部页', group: group.gid }],
@@ -47,14 +47,17 @@ export const suite = {
         t.ok(Array.isArray(map.groups[group.gid]?.urls) && map.groups[group.gid].urls.includes('https://example.com/外部页'), '来源分组.json 里记了这条链接')
 
         // 生成清单：链接要出现在**它自己的组**，而不是当前组
-        const scanned = scanSources(createContext({ cwd: ws.cwd, mode: 'rw' }))
+        const scanned = scanSources(context)
         const urlEntry = scanned.inventory.entries.find((entry) => entry.kind === 'url')
         t.eq(urlEntry?.gid, group.gid, '清单里这条链接落在第二卷组')
 
-        // 提交确认之后，分组映射不能把链接丢掉
-        const confirmed = confirmSelection(createContext({ cwd: ws.cwd, mode: 'rw' }), { selected: [urlEntry.id] })
+        // 提交确认之后，分组映射不能把链接丢掉（V2：确认在目标组自己的 context 里写自己的 工作区）
+        ws.subject.bind(group.gid)
+        const groupContext = createContext({ cwd: ws.cwd, config: ws.config, subject: ws.subject, mode: 'rw' })
+        const confirmed = confirmSelection(groupContext, { selected: [urlEntry.id] })
         t.eq(confirmed.ok, true, '提交确认成功')
-        const after = loadGroupMap(mapFile)
+        const groupMapFile = path.join(ws.cwd, '大肥鱼工作室', group.dir, '工作区', GROUP_MAP_FILE)
+        const after = loadGroupMap(groupMapFile)
         t.ok(Array.isArray(after.groups[group.gid]?.urls) && after.groups[group.gid].urls.includes('https://example.com/外部页'), '确认之后链接仍在分组映射里')
       } finally {
         closeAllStores()
@@ -67,8 +70,7 @@ export const suite = {
       const ws = await makeWorkspace({ name: 'same-name-groups', features: { validate: true, export: true, read: true, write: true, search: true } })
       try {
         const plugin = await bootPlugin({ dataDir: ws.dataDir })
-        const db = openStoreCached({ file: ws.paths.store })
-        const second = createGroup({ db, name: '第二卷' })
+        const second = ws.context.ports.workspace.createGroupV2(ws.context, { name: '第二卷' })
         bindSession(ws.dataDir, 'sess-second', second.gid)
 
         const first = await call(plugin, ws, 'wb_write', {
@@ -94,7 +96,7 @@ export const suite = {
         t.eq(dup?.groups?.includes('00') && dup?.groups?.includes(second.gid), true, '提示里写清是哪几个组')
 
         // ② 导出第二卷：产出目录里要有一份**只含本组**的库
-        const exported = await call(plugin, ws, 'wb_export_book', { format: 'json', outDir: '大肥鱼工作室/成品' }, 'sess-second')
+        const exported = await call(plugin, ws, 'wb_export_book', { format: 'json', outDir: `大肥鱼工作室/${second.dir}/成品` }, 'sess-second')
         t.eq(exported.ok, true, '第二卷导出成功')
         t.eq(exported.data.group, second.gid, '回执标明导出的是第二卷')
         const storeRel = exported.data.store?.path

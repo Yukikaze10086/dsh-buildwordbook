@@ -1,0 +1,151 @@
+{
+  "description": "面板动作：write + delete + export + migrate（含产物落地与越界/迁移前置拒绝）",
+  "id": "panel-write-lifecycle",
+  "normalized": {
+    "checks": {
+      "bookFilesExist": true,
+      "migrateDryRunNoWrite": true,
+      "mindmapFileExists": true,
+      "outsideExportRejected": true,
+      "panelDeleteSoft": true,
+      "panelWriteCreatesEntry": true
+    },
+    "deleted": {
+      "action": "panel:delete",
+      "data": {
+        "displayId": "00-01-002-<SID_DWARF>",
+        "hard": false,
+        "movedTo": "大肥鱼工作室/未分组/工作区/回收站/未分组/<TIMESTAMP>-种族与生命｜矮人.txt",
+        "rev": 2,
+        "sid": "<SID_DWARF>"
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    },
+    "draft": {
+      "action": "wb_draft_write",
+      "data": {
+        "bytes": 80,
+        "existed": false,
+        "file": "大肥鱼工作室/未分组/工作区/草稿/拆解/拆解-精灵.md",
+        "mode": "create",
+        "name": "拆解-精灵",
+        "spans": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "exportBook": {
+      "action": "panel:export",
+      "data": {
+        "bytes": 25789,
+        "entries": 1,
+        "path": "大肥鱼工作室/未分组/成品/世界书.html"
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    },
+    "exportMindmap": {
+      "action": "panel:export",
+      "data": {
+        "bytes": 3156,
+        "edges": 1,
+        "nodes": 2,
+        "path": "大肥鱼工作室/未分组/成品/世界书思维导图.html"
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    },
+    "exportOutside": {
+      "action": "panel:export",
+      "code": "INVALID_NAME",
+      "data": {
+        "given": "../外面",
+        "results": "大肥鱼工作室/未分组/成品"
+      },
+      "message": "outDir 必须落在 成品/ 之内：../外面",
+      "ok": false,
+      "status": 200,
+      "warnings": []
+    },
+    "migrate": {
+      "action": "panel:migrate",
+      "data": {
+        "code": 2,
+        "dryRun": true,
+        "lines": [
+          "工作区：<WS0>",
+          "  设定条目：<WS0>/大肥鱼工作室/创作台/设定条目",
+          "  txt 篇数：0",
+          "  旧库：无",
+          "  目标：<WS0>/大肥鱼工作室/创作台/设定条目.v4.db.dryrun-<TIMESTAMP>（dry-run，结束即删）",
+          "✗ 前置不满足：找不到 设定条目/ 目录（不是世界书工作区？）"
+        ],
+        "ok": false
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    },
+    "scan": {
+      "confirmOk": true,
+      "inventoryEntries": 1,
+      "ok": true
+    },
+    "state": {
+      "docsAfterDelete": [
+        "种族与生命｜精灵.txt"
+      ],
+      "products": [
+        "_store",
+        "世界书.html",
+        "世界书.json",
+        "世界书思维导图.html"
+      ],
+      "trashAfterDelete": [
+        "<TIMESTAMP>-种族与生命｜矮人.txt"
+      ]
+    },
+    "writeDwarf": {
+      "action": "panel:write",
+      "data": {
+        "created": true,
+        "displayId": "00-01-002-<SID_DWARF>",
+        "file": "大肥鱼工作室/未分组/设定/种族与生命｜矮人.txt",
+        "rev": 1,
+        "sid": "<SID_DWARF>",
+        "warnings": [
+          {
+            "code": "TWO_PHASE_OK",
+            "message": "溯源已对齐草稿：1 段引用，命中 1 份拆解稿。"
+          }
+        ]
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    },
+    "writeElf": {
+      "action": "panel:write",
+      "data": {
+        "created": true,
+        "displayId": "00-01-001-<SID_ELF>",
+        "file": "大肥鱼工作室/未分组/设定/种族与生命｜精灵.txt",
+        "rev": 1,
+        "sid": "<SID_ELF>",
+        "warnings": [
+          {
+            "code": "TWO_PHASE_OK",
+            "message": "溯源已对齐草稿：1 段引用，命中 1 份拆解稿。"
+          }
+        ]
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    }
+  }
+}

@@ -17,19 +17,9 @@ jobs:
         with:
           node-version: '24'
 
-      # 不依赖 npm（本仓库零运行时依赖；npm 只负责发布，不参与校验）
-      - name: 语法检查
-        run: node scripts/check-syntax.mjs
-
-      - name: 构建 bundle
-        run: node scripts/build-dist.mjs
-
-      - name: 全量测试
-        run: node test/run.mjs
-
-      # 文档里的数字（模块数 / 语法文件数 / 工具数）必须与代码一致 —— 历史上漂过 121/122/123
-      - name: 文档数字一致
-        run: node scripts/sync-doc-numbers.mjs --check
+      # 本地与 CI 共用唯一门禁入口：严格测试、边界、契约快照、conformance、文档数字、doctor、发布包自检
+      - name: 全量门禁（verify）
+        run: node scripts/verify.mjs
 
       - name: 上传测试结果
         if: always()

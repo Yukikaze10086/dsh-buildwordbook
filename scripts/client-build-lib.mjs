@@ -39,23 +39,35 @@ export function checkClientBuild({ root, write = false } = {}) {
   }
 
   const persist = () => {
-    if (!write) return
+    if (!write) return false
     try {
       fs.writeFileSync(stateFile, `${JSON.stringify({ build, hash, file: 'client.js', updatedAt: new Date().toISOString() }, null, 2)}\n`, 'utf8')
+      return true
     } catch {
-      /* 写不进去不影响判定 */
+      return false
     }
   }
 
   if (!state) {
-    persist()
+    if (!write) {
+      return { ok: false, build, hash, reason: `${STATE_FILE} 不存在：非写入校验只在指纹已落盘时通过。请由授权者运行 node scripts/check-client-build.mjs --write 先记录基线` }
+    }
+    if (!persist()) return { ok: false, build, hash, reason: `无法写入 ${STATE_FILE}，基线未落盘` }
     return { ok: true, build, hash, initialized: true, reason: '首次记录构建指纹' }
   }
   if (state.hash === hash) return { ok: true, build, hash, unchanged: true }
 
+  if (write) {
+    if (!persist()) return { ok: false, build, hash, reason: `无法写入 ${STATE_FILE}，指纹未落盘` }
+    return { ok: true, build, hash, previousBuild: state.build ?? null, bumped: state.build !== build, written: true }
+  }
   if (state.build !== build) {
-    persist()
-    return { ok: true, build, previousBuild: state.build ?? null, bumped: true }
+    return {
+      ok: false,
+      build,
+      hash,
+      reason: `CLIENT_BUILD 已从 '${state.build ?? '?'}' 升到 '${build}'，但 ${STATE_FILE} 里的指纹尚未落盘 —— 请由授权者运行 node scripts/check-client-build.mjs --write 重记基线`,
+    }
   }
   return {
     ok: false,

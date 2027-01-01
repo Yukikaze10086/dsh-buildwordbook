@@ -6,11 +6,11 @@ import { makeWorkspace, docText, fileName } from '../support/workspace.mjs'
 const ROOT = new URL('../../', import.meta.url)
 const load = (rel) => import(new URL(rel, ROOT).href)
 
-const { commitEntry } = await load('src/core/write.mjs')
-const { readEntry } = await load('src/core/read.mjs')
-const { reconcile } = await load('src/core/reconcile.mjs')
-const { acquireLock } = await load('src/core/lock.mjs')
-const dao = await load('src/store/dao.mjs')
+const { commitEntry } = await load('src/application/entries/index.mjs')
+const { readEntry } = await load('src/application/entries/index.mjs')
+const { reconcile } = await load('src/application/entries/index.mjs')
+const { acquireLock } = await load('src/infrastructure/fs/index.mjs')
+const dao = await load('src/infrastructure/sqlite/index.mjs')
 
 const CAT = '种族与生命'
 

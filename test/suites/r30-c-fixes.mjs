@@ -8,6 +8,8 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { makeWorkspace } from '../support/workspace.mjs'
 import { bootPlugin } from '../support/plugin.mjs'
+import { nodeFilePort, nodeHashPort } from '../../src/infrastructure/fs/index.mjs'
+import * as pluginDb from '../../src/infrastructure/plugin-db/index.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..', '..')
@@ -33,21 +35,21 @@ export const suite = {
     t.eq(client.includes("produce('export', { kind: 'graph'"), false, 'C1 产出区不再有「重新生成知识图谱」按钮（2026-12-04 简化）')
 
     /* ── C2：GET 快照只读（只报漂移，不动库）─────────────────────────── */
-    const exportSrc = read('src/core/export.mjs')
+    const exportSrc = read('src/application/export/export.mjs')
     t.ok(exportSrc.includes("prepareLevel = 'write'"), 'C2 buildForExport 支持只读对账级别')
     t.ok(exportSrc.includes('prepareForRead(context, { level: prepareLevel })'), 'C2 对账级别真的透传下去')
-    t.ok(read('src/server/panel-legacy.mjs').includes("prepareLevel: 'read'"), 'C2 GET 快照用只读对账')
+    t.ok(read('src/interface/panel/actions.mjs').includes("prepareLevel: 'read'"), 'C2 GET 快照用只读对账')
 
     const ws = await makeWorkspace({ name: 'c2', docs: [] })
     try {
       const docFile = path.join(ws.paths.docs, '种族与生命｜示例.txt')
-      fs.writeFileSync(docFile, '# 示例\n简介：第一版。\n详情：第一版详情。\n用户原文：\n大肥鱼仓库/投递/稿子.txt\n> 原文。\n', 'utf8')
-      const { readEntry } = await load('src/core/read.mjs')
+      fs.writeFileSync(docFile, '# 示例\n简介：第一版。\n详情：第一版详情。\n用户原文：\n大肥鱼仓库/未分组/投递/稿子.txt\n> 原文。\n', 'utf8')
+      const { readEntry } = await load('src/application/entries/index.mjs')
       readEntry(ws.context, { name: '示例', category: 'species' })
-      const dao = await load('src/store/dao.mjs')
+      const dao = await load('src/infrastructure/sqlite/index.mjs')
       const before = dao.listEntries(ws.context.db, { groupId: '00' }).find((row) => row.name === '示例')
-      fs.writeFileSync(docFile, '# 示例\n简介：盘上被手改了。\n详情：第一版详情。\n用户原文：\n大肥鱼仓库/投递/稿子.txt\n> 原文。\n', 'utf8')
-      const { buildForExport } = await load('src/core/export.mjs')
+      fs.writeFileSync(docFile, '# 示例\n简介：盘上被手改了。\n详情：第一版详情。\n用户原文：\n大肥鱼仓库/未分组/投递/稿子.txt\n> 原文。\n', 'utf8')
+      const { buildForExport } = await load('src/application/export/index.mjs')
       buildForExport(ws.context, { prepareLevel: 'read' })
       const after = dao.listEntries(ws.context.db, { groupId: '00' }).find((row) => row.name === '示例')
       t.eq(after?.hash, before?.hash, 'C2 只读快照不会把盘上改动吞进索引')
@@ -58,11 +60,11 @@ export const suite = {
     /* ── C3：append / move 的台账要带 session_id ────────────────────── */
     const ws3 = await makeWorkspace({ name: 'c3', docs: [] })
     try {
-      fs.writeFileSync(path.join(ws3.paths.docs, '种族与生命｜甲.txt'), '# 甲\n简介：甲。\n详情：甲详情。\n用户原文：\n大肥鱼仓库/投递/稿子.txt\n> 原文。\n', 'utf8')
-      const { readEntry } = await load('src/core/read.mjs')
-      const { appendText } = await load('src/core/append.mjs')
-      const { moveEntry } = await load('src/core/write.mjs')
-      const dao = await load('src/store/dao.mjs')
+      fs.writeFileSync(path.join(ws3.paths.docs, '种族与生命｜甲.txt'), '# 甲\n简介：甲。\n详情：甲详情。\n用户原文：\n大肥鱼仓库/未分组/投递/稿子.txt\n> 原文。\n', 'utf8')
+      const { readEntry } = await load('src/application/entries/index.mjs')
+      const { appendText } = await load('src/application/entries/index.mjs')
+      const { moveEntry } = await load('src/application/entries/index.mjs')
+      const dao = await load('src/infrastructure/sqlite/index.mjs')
       const first = readEntry(ws3.context, { name: '甲', category: 'species' })
       appendText(ws3.context, {
         sid: first.ref.sid,
@@ -95,21 +97,21 @@ export const suite = {
         '简介：甲简介。',
         '详情：甲详情。',
         '用户原文：',
-        '大肥鱼仓库/投递/稿子.txt',
+        '大肥鱼仓库/未分组/投递/稿子.txt',
         '> 甲原文。',
         '## 子条',
         '简介：子简介。',
         '详情：子详情。',
         '用户原文：',
-        '大肥鱼仓库/投递/稿子.txt',
+        '大肥鱼仓库/未分组/投递/稿子.txt',
         'AI 补充：',
         '整理：子条 AI 补充。',
         '未收录：删掉了半段传说。',
       ].join('\n')
       fs.writeFileSync(path.join(ws4.paths.docs, '种族与生命｜甲.txt'), `${a}\n`, 'utf8')
-      fs.writeFileSync(path.join(ws4.paths.docs, '种族与生命｜乙.txt'), '# 乙\n简介：乙简介。\n详情：乙详情。\n用户原文：\n大肥鱼仓库/投递/稿子.txt\n> 乙原文。\n', 'utf8')
-      const { readEntry } = await load('src/core/read.mjs')
-      const { mergeEntries } = await load('src/core/write.mjs')
+      fs.writeFileSync(path.join(ws4.paths.docs, '种族与生命｜乙.txt'), '# 乙\n简介：乙简介。\n详情：乙详情。\n用户原文：\n大肥鱼仓库/未分组/投递/稿子.txt\n> 乙原文。\n', 'utf8')
+      const { readEntry } = await load('src/application/entries/index.mjs')
+      const { mergeEntries } = await load('src/application/entries/index.mjs')
       const rowA = readEntry(ws4.context, { name: '甲', category: 'species' })
       const rowB = readEntry(ws4.context, { name: '乙', category: 'species' })
       mergeEntries(ws4.context, {
@@ -139,18 +141,22 @@ export const suite = {
     /* ── C6：排队项过期要清掉（否则位次永久漂移）─────────────────────── */
     const ws6 = await makeWorkspace({ name: 'c6', docs: [] })
     try {
-      const { claimTicket, WAITING_TTL_MS } = await load('src/core/tickets.mjs')
-      const ctx = { config: { dataDir: ws6.dataDir }, paths: { docs: ws6.paths.docs, logs: ws6.paths.logs }, cwd: ws6.cwd }
+      const { claimTicket, WAITING_TTL_MS } = await load('src/application/tickets/index.mjs')
+      const ctx = { config: { dataDir: ws6.dataDir }, paths: { docs: ws6.paths.docs, logs: ws6.paths.logs }, cwd: ws6.cwd, ports: { fs: nodeFilePort, hash: nodeHashPort, pluginDb } }
       const fileRel = '种族与生命｜排队.txt'
       claimTicket({ context: ctx, fileRel, sessionId: 's-a', targetName: '排队' })
       claimTicket({ context: ctx, fileRel, sessionId: 's-b', targetName: '排队' })
-      const storeFile = path.join(ws6.dataDir, '写票.json')
-      const store = JSON.parse(fs.readFileSync(storeFile, 'utf8'))
+      const { openPluginDb, closePluginDb, loadWorkTicketStore, replaceWorkTicketStore } = await load('src/infrastructure/plugin-db/index.mjs')
+      let db6 = openPluginDb({ dataDir: ws6.dataDir, roots: [ws6.cwd] })
+      const store = loadWorkTicketStore(db6)
       const key = Object.keys(store.files)[0]
       store.files[key].waiting[0].at = new Date(Date.now() - WAITING_TTL_MS - 60_000).toISOString()
-      fs.writeFileSync(storeFile, JSON.stringify(store, null, 2), 'utf8')
+      replaceWorkTicketStore(db6, store)
+      closePluginDb(db6)
       claimTicket({ context: ctx, fileRel, sessionId: 's-c', targetName: '排队' })
-      const after = JSON.parse(fs.readFileSync(storeFile, 'utf8'))
+      db6 = openPluginDb({ dataDir: ws6.dataDir, roots: [ws6.cwd] })
+      const after = loadWorkTicketStore(db6)
+      closePluginDb(db6)
       t.eq(after.files[key].waiting.some((row) => row.sessionId === 's-b'), false, 'C6 过期排队项被清理')
       t.ok(after.files[key].waiting.some((row) => row.sessionId === 's-c'), 'C6 新会话仍能排队')
     } finally {
@@ -160,7 +166,7 @@ export const suite = {
     /* ── C7：控制面 4/4（绑定与面板设置也不能落在工作区）────────────── */
     const ws7 = await makeWorkspace({ name: 'c7', docs: [] })
     try {
-      const { withSubject } = await load('src/core/context.mjs')
+      const { withSubject } = await load('src/application/workspace/index.mjs')
       let bindErr = null
       try {
         withSubject({ sessionId: 's-c7', dataDir: path.join(ws7.cwd, '偷放的数据目录'), cwd: ws7.cwd })
@@ -169,7 +175,7 @@ export const suite = {
       }
       t.eq(bindErr?.code, 'CONTROL_DIR_UNSAFE', 'C7 绑定表的数据目录不能落在工作区')
 
-      const settings = await load('src/panel-settings.mjs')
+      const settings = await load('src/application/workflows/index.mjs')
       settings.setSettingsStore(path.join(ws7.cwd, 'panel-settings.json'))
       let setErr = null
       try {

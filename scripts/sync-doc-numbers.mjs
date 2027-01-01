@@ -5,7 +5,7 @@
 // 这里只处理**有唯一来源**的数字：
 //   · 语法检查文件数   ← 与 check-syntax.mjs 同一套 walk
 //   · src 模块数       ← 磁盘
-//   · 工具数           ← src/tool-catalog.mjs
+//   · 工具数           ← src/kernel/contracts/index.mjs
 //   · 套件/断言数      ← test-results.json（没跑过测试就跳过这一项，不猜）
 //
 // 用法：
@@ -41,7 +41,7 @@ function countSections(file) {
 }
 
 async function countTools() {
-  const mod = await import(new URL('../src/tool-catalog.mjs', import.meta.url).href)
+  const mod = await import(new URL('../src/kernel/contracts/index.mjs', import.meta.url).href)
   return mod.TOOL_CATALOG.length
 }
 

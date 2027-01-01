@@ -2,14 +2,14 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { ensureWorkspaceV2 } from '../../src/workspace-layout-v2.mjs'
-import { createContext, withSubject } from '../../src/core/context.mjs'
+import { ensureWorkspaceV2 } from '../../src/infrastructure/fs/index.mjs'
+import { createContext, withSubject, bindSession } from '../../src/application/workspace/index.mjs'
 import { bootPlugin } from '../support/plugin.mjs'
-import { scanSources, pipelineStatus, confirmSelection, buildTask } from '../../src/panel/pipeline.mjs'
-import { commitEntry } from '../../src/core/write.mjs'
-import { exportWorldbook } from '../../src/core/export.mjs'
+import { scanSources, pipelineStatus, confirmSelection, buildTask } from '../../src/application/workflows/index.mjs'
+import { commitEntry } from '../../src/application/entries/index.mjs'
+import { exportWorldbook } from '../../src/application/export/index.mjs'
 import { docText } from '../support/workspace.mjs'
-import { closeAllStores } from '../../src/store/index.mjs'
+import { closeAllStores } from '../../src/infrastructure/sqlite/index.mjs'
 
 export const suite = {
   name: 'r43/v2 多组流水线（天使卷独立库/目录/成品，不串未分组）',
@@ -26,6 +26,7 @@ export const suite = {
       ensureWorkspaceV2({ cwd, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室' })
 
       const plugin = await bootPlugin({ dataDir, config: { layout: 'v2' } })
+      bindSession(dataDir, 'session-v2-multi', '00')
       const at = { cwd, sessionId: 'session-v2-multi' }
       const made = await plugin.call('wb_groups', { action: 'create', name: '天使卷' }, at)
       t.eq(made.data.created.gid, '01', '建出天使卷 01')

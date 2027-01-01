@@ -36,11 +36,11 @@ export const suite = {
   batch: 'R18',
   async run(t) {
     const { makeWorkspace } = await import('../support/workspace.mjs')
-    const { openStore } = await import('../../src/store/index.mjs')
+    const { openStore } = await import('../../src/infrastructure/sqlite/index.mjs')
 
     const ws = await makeWorkspace({ name: 'concurrent-writers' })
     try {
-      const file = path.join(ws.cwd, '大肥鱼工作室', '创作台', '设定条目.db')
+      const file = path.join(ws.cwd, '大肥鱼工作室', '未分组', '设定.db')
       const owner = openStore({ file, create: true })
       t.ok(owner, '主连接建库成功')
 

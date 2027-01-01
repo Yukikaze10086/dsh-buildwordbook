@@ -86,6 +86,7 @@ const required = [
   'package.json',
   'index.js',
   'client.js',
+  'client.css',
   'dist/index.mjs',
   'cordis.patch.yml',
   'icon.svg',

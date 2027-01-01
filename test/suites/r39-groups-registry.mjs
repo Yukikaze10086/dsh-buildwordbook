@@ -3,7 +3,7 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { layoutBase } from '../../src/workspace-layout-v2.mjs'
+import { layoutBase } from '../../src/infrastructure/fs/index.mjs'
 import {
   addGroupToRegistry,
   archiveGroupInRegistry,
@@ -14,7 +14,7 @@ import {
   registryList,
   renameGroupInRegistry,
   writeRegistry,
-} from '../../src/core/groups-registry.mjs'
+} from '../../src/infrastructure/workspace/index.mjs'
 
 export const suite = {
   name: 'r39/组注册表 v2（默认组 · 建组 · 保留名 · 改名/归档）',

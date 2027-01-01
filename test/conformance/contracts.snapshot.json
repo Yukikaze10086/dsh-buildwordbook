@@ -1,0 +1,1573 @@
+{
+  "categories": [
+    {
+      "id": "read",
+      "label": "认知与探索",
+      "summary": "看清有什么：目录 / 搜索 / 精确读 / 演变 / 来源台账（只读）"
+    },
+    {
+      "id": "write",
+      "label": "创作",
+      "summary": "只写 txt 内容：草稿流转与写终稿（不碰库结构）"
+    },
+    {
+      "id": "maintain",
+      "label": "维护",
+      "summary": "对库与文件做结构/生命周期操作：改名换分类、删除、恢复、卷、连关系"
+    },
+    {
+      "id": "generate",
+      "label": "输出与体检",
+      "summary": "派生文件与检查：世界书 / 导图 / 图谱 / 状态 / 校验"
+    }
+  ],
+  "errorCodes": [
+    "AGENT_UNAVAILABLE",
+    "ALIAS_CONFLICT",
+    "AMBIGUOUS",
+    "BASELINE_STALE",
+    "CHANGE_SET_CONFLICT",
+    "CONTROL_DIR_UNSAFE",
+    "CROSS_GROUP_RELATION",
+    "DECLARATION_UNCONFIRMED",
+    "DUPLICATE_NAME",
+    "EXPERT_UNAVAILABLE",
+    "FEATURE_DISABLED",
+    "FIDELITY_LOSS",
+    "GROUP_FORBIDDEN",
+    "GROUP_REQUIRED",
+    "HAS_CHILDREN",
+    "INDEX_STALE",
+    "INTERNAL_ERROR",
+    "INVALID_CONTENT",
+    "INVALID_NAME",
+    "INVALID_RELATION",
+    "LEGACY_LAYOUT_UNSUPPORTED",
+    "LOCKED",
+    "NEEDS_DRAFT",
+    "NEEDS_KEY",
+    "NOT_FOUND",
+    "NO_TIMESTAMP_SOURCE",
+    "PARTIAL_SCOPE",
+    "PRIOR_CHANGE_REVIEW_REQUIRED",
+    "RENEW_LIMIT",
+    "REV_CONFLICT",
+    "SCHEMA_TOO_NEW",
+    "SCHEMA_TOO_OLD",
+    "TICKET_EXPIRED",
+    "TICKET_HELD",
+    "TICKET_MISMATCH",
+    "TICKET_REQUIRED",
+    "TOO_LARGE",
+    "UNPARSABLE_TXT",
+    "WORKSPACE_UNRESOLVED"
+  ],
+  "featureOrder": [
+    "read",
+    "search",
+    "write",
+    "delete",
+    "append",
+    "export",
+    "mindmap",
+    "graph",
+    "evolution",
+    "validate"
+  ],
+  "knownMetadataDrift": [
+    "wb_lineage.actions 已含 timeline；wb_groups.actions 已含 promote（无已知元数据漂移）"
+  ],
+  "panelActions": [
+    "status",
+    "list",
+    "read",
+    "write",
+    "delete",
+    "export",
+    "validate",
+    "features",
+    "groups",
+    "locate",
+    "revisions",
+    "adjudicate",
+    "migrate",
+    "catalog",
+    "ai_info",
+    "applyPlan",
+    "optimizerSignal",
+    "applyGrant",
+    "applyExecute",
+    "modelSelect",
+    "declarations"
+  ],
+  "panelActionsCount": 21,
+  "panelTool": {
+    "delete": "wb_delete",
+    "export": "wb_export_book",
+    "graph": "wb_export_graph",
+    "groups": "wb_groups",
+    "list": "wb_search",
+    "mindmap": "wb_export_mindmap",
+    "read": "wb_read",
+    "validate": "wb_validate",
+    "write": "wb_write"
+  },
+  "pipelineAliases": {
+    "check": "check",
+    "confirm": "confirm",
+    "delegate": "delegate",
+    "delegate_cancel": "delegate_cancel",
+    "import": "import",
+    "onboarding": "onboarding",
+    "pipeline": "pipeline",
+    "progress": "progress",
+    "regroup": "regroup",
+    "scan": "scan",
+    "scan_sources": "scan",
+    "settings": "settings",
+    "task": "task"
+  },
+  "readonlyPanelActions": [
+    "applyPlan",
+    "catalog",
+    "features",
+    "groups",
+    "list",
+    "locate",
+    "read",
+    "revisions",
+    "status",
+    "validate"
+  ],
+  "runModes": [
+    "light",
+    "full",
+    "incremental"
+  ],
+  "snapshotVersion": 1,
+  "source": "runtime exports; WP-00 baseline; 2.2.1",
+  "tiers": {
+    "FULL_POWER": "full-power",
+    "GUARANTEE": "guarantee",
+    "OPTIMIZE": "optimize",
+    "QUICK": "quick"
+  },
+  "toolPolicyLabels": {
+    "ask": "ask_user_question",
+    "forbidden": "web_*、原生 shell、原生写（全量档）、原生子代理、第三方/MCP 工具",
+    "read": "read / glob / grep"
+  },
+  "tools": [
+    {
+      "actions": null,
+      "category": "read",
+      "desc": "查目录：一次列出这个组有哪些条目（按分类分组，带 rev、字数、子条目数）。看清\"整本书的形状\"用它，找具体内容用 wb_search。",
+      "feature": "read",
+      "schema": {
+        "properties": {
+          "category": {
+            "description": "只看某个分类（category_code）",
+            "type": "string"
+          },
+          "group": {
+            "description": "组 gid（省略=当前组）",
+            "type": "string"
+          },
+          "includeDeleted": {
+            "description": "连回收站里的一起列（默认否）",
+            "type": "boolean"
+          },
+          "limit": {
+            "description": "每个分类最多列多少条（默认 500）",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "summary": "查目录：按分类列条目（带 rev/字数/子条目数）",
+      "tool": "wb_list"
+    },
+    {
+      "actions": null,
+      "category": "read",
+      "desc": "搜设定：mode=content 搜正文（回字段/行区间/片段），mode=index 浏览主表。没命中时按三级阶梯给下一步。",
+      "feature": "search",
+      "schema": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "content",
+              "index"
+            ],
+            "type": "string"
+          },
+          "q": {
+            "type": "string"
+          },
+          "snippetChars": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "summary": "模糊找：搜正文或浏览主表",
+      "tool": "wb_search"
+    },
+    {
+      "actions": null,
+      "category": "read",
+      "desc": "精准读一条设定条目：按 txt 的行区间现读（带水印：条目 · 文件:行 · rev · 字数）。用 sid 或 名称+分类 定位；最大 6000 字，超出回 nextRange 可续读。",
+      "feature": "read",
+      "schema": {
+        "properties": {
+          "category": {
+            "description": "分类 id 或中文名：world/geography/species/organization/artifact/history/other",
+            "type": "string"
+          },
+          "detail": {
+            "description": "brief=只要简介；full=整条；children=子条目清单",
+            "enum": [
+              "brief",
+              "full",
+              "children"
+            ],
+            "type": "string"
+          },
+          "fields": {
+            "description": "只要这些字段：简介/详情/用户原文/AI 补充",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maxChars": {
+            "description": "本次最多回多少字（默认 6000）",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "range": {
+            "description": "行区间，如 \"12-40\"",
+            "type": "string"
+          },
+          "sid": {
+            "description": "条目 sid（优先）",
+            "type": "string"
+          },
+          "subPath": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "type": "object"
+      },
+      "summary": "精准切片：按行区间读一条（带水印/rev/nextRange）",
+      "tool": "wb_read"
+    },
+    {
+      "actions": [
+        "history",
+        "revision",
+        "timeline",
+        "all",
+        "entities"
+      ],
+      "category": "read",
+      "desc": "看一条设定是怎么长出来的：action=history 列修订（谁在什么时候为什么改）、action=revision 读某一版全文、不给 action 给演变时间线（无精确时间戳时拒绝，不产假时间线）。",
+      "feature": "evolution",
+      "schema": {
+        "properties": {
+          "action": {
+            "description": "history=修订列表；revision=某一版全文；timeline=这条条目的阶段时间线（给目标时默认）；all=整个组的时间线；entities=实体索引（锚点 SID/别名/旧 SID 重定向，可给 name/sid 定位）",
+            "enum": [
+              "history",
+              "revision",
+              "timeline",
+              "all",
+              "entities"
+            ],
+            "type": "string"
+          },
+          "all": {
+            "description": "true=整个组的时间线（不给目标时也是它）",
+            "type": "boolean"
+          },
+          "category": {
+            "type": "string"
+          },
+          "fileName": {
+            "description": "面板传来的文件名（=sid）",
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "out": {
+            "description": "给了就导出演变 Markdown 到该路径（必须落在 成品/ 内）",
+            "type": "string"
+          },
+          "rev": {
+            "description": "action=revision：第几版",
+            "type": "integer"
+          },
+          "sid": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "summary": "看演变：修订历史 / 某一版全文 / 时间线",
+      "tool": "wb_lineage"
+    },
+    {
+      "actions": null,
+      "category": "read",
+      "desc": "按需提炼的极简知识图谱注入：给 scene（这一章写什么）或 names/sids，回一段**可直接贴进任务书**的注入块——每行 [UID] 名称｜一句话简介，附关系行；超预算会先砍关系、再砍简介、最后砍节点，并回 dropped。规则：细节必须再用 wb_read 取正文，禁止凭简介补设定。",
+      "feature": "read",
+      "schema": {
+        "properties": {
+          "audience": {
+            "description": "读者/可见性视角（默认 author；trpg-player 未显式给 audience 时默认 player）：player/reader 过滤标记为 GM 秘密/保密/player-hidden 的条目与仅引用未确认/失效声明的条目；author/gm 不过滤",
+            "enum": [
+              "author",
+              "gm",
+              "player",
+              "reader"
+            ],
+            "type": "string"
+          },
+          "budgetTokens": {
+            "description": "注入块预算（默认 800），超了先砍关系、再砍简介、最后砍节点",
+            "type": "integer"
+          },
+          "depth": {
+            "description": "邻居跳数：0=只给点名的；1=再带一跳相关（默认 1）；2=两跳",
+            "type": "integer"
+          },
+          "limit": {
+            "description": "最多注入多少个节点（默认 24）",
+            "type": "integer"
+          },
+          "names": {
+            "description": "直接点名的设定（优先于 scene）",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "scene": {
+            "description": "这一章/这一段的场景描述（会拆词后按 名称+简介 打分选节点）",
+            "type": "string"
+          },
+          "scope": {
+            "description": "上下文范围：global（默认）/ entry:<sid>（该条目及一跳关系邻居）/ group:<gid>",
+            "type": "string"
+          },
+          "sids": {
+            "description": "直接给 UID（displayId 或 sid）",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "storyTime": {
+            "description": "故事时间点（可空；写入回执 filters 供上下文组装参考）",
+            "type": "string"
+          },
+          "taskProfile": {
+            "description": "任务化检索画像（默认 worldbuilding）：novel-dialogue 优先人物/关系/说话风格/当前认知；novel-plot 优先事件/伏笔/冲突；trpg-gm 优先场景/NPC/规则/秘密；trpg-player 优先玩家可见线索并过滤 GM 秘密；game-design 优先机制/数值/依赖；worldbuilding 优先全局事实/关系/留白",
+            "enum": [
+              "novel-dialogue",
+              "novel-plot",
+              "trpg-gm",
+              "trpg-player",
+              "game-design",
+              "worldbuilding"
+            ],
+            "type": "string"
+          },
+          "withRelations": {
+            "description": "是否附带关系行（默认 true）",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "summary": "按需注入：极简知识图谱（UID + 一句话简介 + 关系）",
+      "tool": "wb_brief"
+    },
+    {
+      "actions": null,
+      "category": "read",
+      "desc": "来源与台账（只读）：list 列出已确认来源（路径/角色/新增还是历史/被引用几次/字节数）；check 查某个路径是不是已确认来源；text 读来源正文（txt/docx/html 都能读，**行号以本工具为准**，条目里的「用户原文」必须用同一套行号）。写「用户原文：」之前先查，别猜路径；不要把 docx 转文本这件事交给 shell。",
+      "feature": "read",
+      "schema": {
+        "properties": {
+          "action": {
+            "description": "list=列出已确认来源；check=查某个路径；text=读来源正文；relabel=父代理仅修正一条已确认来源的 role 标签；declare=记录来源声明级意图/权威元数据（不能自报 confirmed）；declarations=列出声明意图台账",
+            "enum": [
+              "list",
+              "check",
+              "text",
+              "relabel",
+              "declare",
+              "declarations"
+            ],
+            "type": "string"
+          },
+          "authority": {
+            "description": "action=declare：当前权威状态（confirmed 只能由用户确认，工具不接受）",
+            "enum": [
+              "provisional",
+              "disputed",
+              "superseded",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "from": {
+            "description": "action=text 的起始行（1 起）",
+            "type": "integer"
+          },
+          "fromChar": {
+            "description": "action=text 在选定行区间内从第几个字符开始（用于超长单行续读）",
+            "type": "integer"
+          },
+          "intent": {
+            "description": "action=declare：表达目的",
+            "enum": [
+              "assertion",
+              "proposal",
+              "question",
+              "rejection",
+              "supersession",
+              "protected_blank",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "description": "list 最多返回多少条（默认 200）",
+            "type": "integer"
+          },
+          "maxChars": {
+            "description": "action=text 最多回多少字（默认 12000）",
+            "type": "integer"
+          },
+          "note": {
+            "description": "action=declare：备注/依据摘要",
+            "type": "string"
+          },
+          "offset": {
+            "description": "list 起始偏移（默认 0）；配合 nextOffset 翻页",
+            "type": "integer"
+          },
+          "origin": {
+            "description": "action=declare：是谁表达的",
+            "enum": [
+              "author",
+              "collaborator",
+              "ai",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "description": "action=check / text 时必填（相对工作区）",
+            "type": "string"
+          },
+          "reason": {
+            "description": "action=relabel 时说明为什么修正；会写入审计",
+            "type": "string"
+          },
+          "role": {
+            "description": "action=relabel 时必填：新的来源角色（如 user-material / assistant-restate / assistant-output）",
+            "type": "string"
+          },
+          "scope": {
+            "description": "action=declare：适用范围（默认 global）",
+            "type": "string"
+          },
+          "supersedes": {
+            "description": "action=declare：本声明取代的旧声明 id（可选）",
+            "type": "string"
+          },
+          "target": {
+            "description": "action=declare：声明指向的条目 sid（可选）",
+            "type": "string"
+          },
+          "to": {
+            "description": "action=text 的结束行",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "summary": "来源台账：已确认来源 / 某个路径在不在 / 读来源正文",
+      "tool": "wb_sources"
+    },
+    {
+      "actions": null,
+      "category": "write",
+      "desc": "写一份拆解草稿（工作流 B）：落在 大肥鱼工作室/<组>/工作区/草稿/拆解/，不污染设定。mode=create/append/replace；单份 ≤512KB。",
+      "feature": "write",
+      "schema": {
+        "properties": {
+          "mode": {
+            "description": "默认 create：已存在就报错",
+            "enum": [
+              "create",
+              "append",
+              "replace"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "草稿名（会变成 草稿/拆解/<组>/<名字>.md）",
+            "type": "string"
+          },
+          "reason": {
+            "description": "为什么写这份草稿（可选）",
+            "type": "string"
+          },
+          "text": {
+            "description": "草稿正文（≤512KB）。正文里要写清「来源路径#行区间」，否则写条目时会被判成没拆过",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "text"
+        ],
+        "type": "object"
+      },
+      "summary": "写草稿：拆解阶段的细碎临时文件（进 草稿/拆解/）",
+      "tool": "wb_draft_write"
+    },
+    {
+      "actions": null,
+      "category": "write",
+      "desc": "读拆解草稿：不带 name 列出所有草稿（名字/大小/时间）；带 name 读正文（超长给 nextRange）。",
+      "feature": "read",
+      "schema": {
+        "properties": {
+          "entity": {
+            "description": "按实体取碎片：把名字/路径含该关键词的草稿全部拼回来（聚合阶段用这个，不要重读语料）",
+            "type": "string"
+          },
+          "maxChars": {
+            "description": "最多回多少字（默认 6000）",
+            "type": "integer"
+          },
+          "name": {
+            "description": "省略=列清单；给了就读这一份",
+            "type": "string"
+          },
+          "range": {
+            "description": "行区间，如 \"1-80\"",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "summary": "读草稿：不带 name 列清单，带 name 读正文",
+      "tool": "wb_draft_read"
+    },
+    {
+      "actions": [
+        "create",
+        "update",
+        "section",
+        "append",
+        "variant",
+        "write-set"
+      ],
+      "category": "write",
+      "desc": "写终稿（只写 txt 内容）：action=create/update/section 写正文（第一行必须「# 条目名」）、append 分片追加（≤2000 字）、variant 记并行想法。既有条目必须带 baseRev，reason 必填。改名/搬组/合并请用 wb_move。",
+      "feature": "write",
+      "schema": {
+        "properties": {
+          "action": {
+            "description": "create/update/section 写正文；append 分片追加（≤2000 字）；variant 记并行想法；write-set 把同一目标多次写入合并为最终文档后一次提交。改名/换分类/批量搬/合并请用 wb_move（库操作归维护）。",
+            "enum": [
+              "create",
+              "update",
+              "section",
+              "append",
+              "variant",
+              "write-set"
+            ],
+            "type": "string"
+          },
+          "alias": {
+            "description": "该条目的别名（同一实体的其他叫法，组内唯一，最多 8 个）：只加不删，写入落台账（action=alias）。可传字符串或含 kind/language/culture/time/source 等元数据的对象；用别名调 wb_read 不需要再带 category。",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "properties": {
+                    "alias": {
+                      "type": "string"
+                    },
+                    "culture": {
+                      "type": "string"
+                    },
+                    "entityType": {
+                      "type": "string"
+                    },
+                    "evidenceRefs": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "kind": {
+                      "description": "old/alt/translation/nickname/abbreviation 等",
+                      "type": "string"
+                    },
+                    "language": {
+                      "type": "string"
+                    },
+                    "relatedEntities": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "resolutionStatus": {
+                      "enum": [
+                        "confirmed",
+                        "distinct",
+                        "uncertain"
+                      ],
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "time": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "alias"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "anchor": {
+            "description": "mode=section 时的字段定位（如 详情 / 生理结构/详情）",
+            "type": "string"
+          },
+          "baseRev": {
+            "description": "既有条目必填：先 wb_read 拿 rev",
+            "type": "integer"
+          },
+          "category": {
+            "description": "action=move：新分类",
+            "type": "string"
+          },
+          "markdown": {
+            "description": "条目文档正文（第一行必须是「# 条目名」）",
+            "type": "string"
+          },
+          "mode": {
+            "description": "replace=整篇替换；section=只换 anchor 那个字段",
+            "enum": [
+              "replace",
+              "section"
+            ],
+            "type": "string"
+          },
+          "newName": {
+            "description": "action=move：新条目名",
+            "type": "string"
+          },
+          "operations": {
+            "description": "action=write-set：同一目标的多步写入（先在内存合并为最终文档，再走同一套写前闸门；只提交一次）",
+            "items": {
+              "properties": {
+                "action": {
+                  "enum": [
+                    "create",
+                    "update",
+                    "section"
+                  ],
+                  "type": "string"
+                },
+                "alias": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "anchor": {
+                  "type": "string"
+                },
+                "baseRev": {
+                  "type": "integer"
+                },
+                "markdown": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "markdown"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "description": "为什么改（必填，会进台账）",
+            "type": "string"
+          },
+          "sources": {
+            "description": "action=merge：要合并进 target 的条目（[{sid}] 或 [{name,category}]）",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "category": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "sid": {
+                  "type": "string"
+                },
+                "subPath": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "subPath": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "target": {
+            "additionalProperties": false,
+            "properties": {
+              "category": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "sid": {
+                "type": "string"
+              },
+              "subPath": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "targets": {
+            "description": "action=move-batch：要搬的条目（[{sid,baseRev,newName?,category?,subPath?}]）",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "baseRev": {
+                  "type": "integer"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "newName": {
+                  "type": "string"
+                },
+                "sid": {
+                  "type": "string"
+                },
+                "subPath": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "variant": {
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "rationale": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "draft",
+                  "adopted",
+                  "rejected"
+                ],
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "variantId": {
+            "description": "action=variant：推进已有变体的状态（配 variant.status）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "summary": "写终稿：新建 / 改正文 / 重写字段 / 追加 / 并行想法 / 同文件写集",
+      "tool": "wb_write"
+    },
+    {
+      "actions": [
+        "claim",
+        "renew",
+        "release",
+        "adjust",
+        "status"
+      ],
+      "category": "write",
+      "desc": "工作票 v2 工具（claim-first 协作）：action=claim 只领意图票（targets=[{file|sid|name,category,op,fields,baseRev,summary}]，**不能带 markdown/text 正文**）；被占返回 queued/queuePosition/holder 并进入排队；renew 续票一次需 progress；release 退票；adjust 改意图；status 看自己持票/排队。拿到 ticketId 后写工具带上它；配置 strictTickets=true 时写工具必须带 ticketId（否则 TICKET_REQUIRED）。",
+      "feature": "write",
+      "schema": {
+        "properties": {
+          "action": {
+            "description": "claim=只领意图票（不能带正文）；renew=续票一次（需 progress）；release=退票；adjust=改意图；status=查看自己的票与队列",
+            "enum": [
+              "claim",
+              "renew",
+              "release",
+              "adjust",
+              "status"
+            ],
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "file": {
+            "description": "目标文件（相对 设定/）；也可用 sid / name+category 定位",
+            "type": "string"
+          },
+          "gid": {
+            "type": "string"
+          },
+          "intent": {
+            "additionalProperties": false,
+            "properties": {
+              "baseRev": {
+                "type": "integer"
+              },
+              "fields": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "op": {
+                "enum": [
+                  "create",
+                  "update",
+                  "section",
+                  "append",
+                  "move",
+                  "delete",
+                  "restore",
+                  "merge",
+                  "alias"
+                ],
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "kind": {
+            "description": "目标种类：默认 entry；draft=草稿；group=组级；manifest=来源清单",
+            "enum": [
+              "entry",
+              "draft",
+              "group",
+              "manifest"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "progress": {
+            "description": "renew 必须给进度证明（例如已读最新 rev / 已校验哪些字段）",
+            "type": "string"
+          },
+          "reason": {
+            "description": "release 的退票理由",
+            "type": "string"
+          },
+          "sid": {
+            "type": "string"
+          },
+          "subPath": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "targets": {
+            "description": "claim：要处理的目标（[{file? sid? name? category? subPath? op? fields? baseRev? summary?}]）；同一文件一次只领一张票",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "baseRev": {
+                  "type": "integer"
+                },
+                "category": {
+                  "type": "string"
+                },
+                "fields": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "file": {
+                  "type": "string"
+                },
+                "gid": {
+                  "type": "string"
+                },
+                "kind": {
+                  "description": "目标种类：默认 entry=设定条目；draft=拆解草稿（name）；group=组级操作（gid，省略/ * = 新建组）；manifest=来源清单",
+                  "enum": [
+                    "entry",
+                    "draft",
+                    "group",
+                    "manifest"
+                  ],
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "op": {
+                  "enum": [
+                    "create",
+                    "update",
+                    "section",
+                    "append",
+                    "move",
+                    "delete",
+                    "restore",
+                    "merge",
+                    "alias"
+                  ],
+                  "type": "string"
+                },
+                "sid": {
+                  "type": "string"
+                },
+                "subPath": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "summary": {
+                  "description": "意图摘要（≤240 字），只描述打算改什么，不贴正文",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "ticketId": {
+            "description": "renew/release/adjust 使用的票号（来自 claim）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "summary": "工作票：先领意图票 / 续票 / 退票 / 查状态",
+      "tool": "wb_ticket"
+    },
+    {
+      "actions": [
+        "move",
+        "move-batch",
+        "merge",
+        "alias"
+      ],
+      "category": "maintain",
+      "desc": "维护库结构：action=move 改名或换分类（sid 不变）、move-batch 批量搬家（一个 batch_id）、merge 两条重复合并成一条（源条目软删）、alias 删除别名（remove:[]）。这些都是库操作，不改正文内容。",
+      "feature": "write",
+      "schema": {
+        "properties": {
+          "action": {
+            "description": "move=改名/换分类；move-batch=批量；merge=合并两条",
+            "enum": [
+              "move",
+              "move-batch",
+              "merge"
+            ],
+            "type": "string"
+          },
+          "atomic": {
+            "description": "move-batch：true=整批 all-or-nothing（任一失败则回滚已完成的文件与数据库改动）；默认 false 保留单条失败不中断",
+            "type": "boolean"
+          },
+          "baseRev": {
+            "description": "改/删既有条目必填，取自 wb_read 的 rev",
+            "type": "integer"
+          },
+          "category": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "newCategory": {
+            "description": "换到哪个分类",
+            "type": "string"
+          },
+          "newName": {
+            "description": "改名后的名字",
+            "type": "string"
+          },
+          "newSubPath": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "preview": {
+            "description": "merge：true=只预览（将合并的来源、旧名/SID 重定向、关系迁移/自环丢弃计划），不写盘、不改库、不领票；默认 false 正式合并",
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sid": {
+            "description": "要改的条目 sid（move 只认 sid）",
+            "type": "string"
+          },
+          "sources": {
+            "description": "merge 的源条目",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "subPath": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "target": {
+            "description": "{sid|name|category}，与 sid 二选一",
+            "type": "object"
+          },
+          "targets": {
+            "description": "move-batch 的批量目标",
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "updateReferences": {
+            "description": "merge：true=合并后把其他存活条目正文里的来源旧名/别名改写为合并目标名（逐条走 commitEntry/rev/台账）；默认 false 不改其他正文",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "summary": "改名换分类 / 批量搬家 / 合并重复 / 删别名",
+      "tool": "wb_move"
+    },
+    {
+      "actions": null,
+      "category": "maintain",
+      "desc": "软删一条设定（文件进 <组>/工作区/回收站/，可 wb_restore 恢复）。有子条目时要 force:true 连带删；reason 必填。",
+      "feature": "delete",
+      "schema": {
+        "properties": {
+          "baseRev": {
+            "description": "改/删既有条目必填，取自 wb_read 的 rev",
+            "type": "integer"
+          },
+          "category": {
+            "type": "string"
+          },
+          "force": {
+            "description": "有子条目时也要删，就连带软删子树",
+            "type": "boolean"
+          },
+          "hard": {
+            "description": "true=真删（默认软删，可恢复）",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sid": {
+            "type": "string"
+          },
+          "subPath": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "summary": "软删除：进回收站，可恢复",
+      "tool": "wb_delete"
+    },
+    {
+      "actions": null,
+      "category": "maintain",
+      "desc": "恢复软删的条目：从 大肥鱼工作室/<组>/工作区/回收站/ 搬回 设定/ 原位，清 deleted_at、rev+1、台账记 restore。reason 必填；目标已存在就报错（不覆盖）。",
+      "feature": "write",
+      "schema": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "name": {
+            "description": "或按名称找回收站里的条目",
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "sid": {
+            "description": "要恢复的条目 sid（优先）",
+            "type": "string"
+          },
+          "subPath": {
+            "description": "和 name 一起用：限定子路径，避免同名条目认错",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "trashFile": {
+            "description": "回收站里的具体文件（相对 草稿/），一般不填",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "type": "object"
+      },
+      "summary": "数据复原：从回收站恢复条目",
+      "tool": "wb_restore"
+    },
+    {
+      "actions": [
+        "list",
+        "create",
+        "rename",
+        "archive",
+        "promote"
+      ],
+      "category": "maintain",
+      "desc": "卷（组）管理：list 列组与条目数；create 建组（连带建目录骨架）；rename 改名；archive 归档（条目软删可恢复，00 不可归档）。不改变当前写哪组（绑定只由面板写）。",
+      "feature": "write",
+      "schema": {
+        "properties": {
+          "action": {
+            "enum": [
+              "list",
+              "create",
+              "rename",
+              "archive",
+              "promote"
+            ],
+            "type": "string"
+          },
+          "dir": {
+            "description": "组目录名（省略=用组名）",
+            "type": "string"
+          },
+          "gid": {
+            "description": "rename / archive / promote 必填：要动哪个组",
+            "type": "string"
+          },
+          "name": {
+            "description": "create 必填（组名）；rename 必填（新名字）",
+            "type": "string"
+          },
+          "reason": {
+            "description": "archive 必填：为什么归档（会进台账）；promote 可填为什么转正",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "summary": "卷（组）管理：列表 / 建卷 / 改名 / 归档",
+      "tool": "wb_groups"
+    },
+    {
+      "actions": [
+        "link",
+        "unlink",
+        "rebuild-mentions"
+      ],
+      "category": "maintain",
+      "desc": "知识图谱的库操作：link 建边（16 类上位关系 + 领域标签）、unlink 删边、rebuild-mentions 重算提及边。查邻居/统计/导出都在 wb_export_graph（生成类）。",
+      "feature": "graph",
+      "schema": {
+        "properties": {
+          "action": {
+            "description": "建边 / 删边 / 重算提及（查邻居与统计用 wb_export_graph）",
+            "enum": [
+              "link",
+              "unlink",
+              "rebuild-mentions"
+            ],
+            "type": "string"
+          },
+          "depth": {
+            "description": "query 深度 1/2",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "link 必填：为什么建这条边（会进台账）",
+            "type": "string"
+          },
+          "relation": {
+            "description": "{core, label}；link 必填（core 是关系种类，label 可省）",
+            "type": "object"
+          },
+          "sid": {
+            "description": "query 用",
+            "type": "string"
+          },
+          "source": {
+            "description": "{sid|name|category}；link 必填",
+            "type": "object"
+          },
+          "target": {
+            "description": "{sid|name|category}；link 必填",
+            "type": "object"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "summary": "连关系：建边 / 删边 / 重算提及",
+      "tool": "wb_graph_link"
+    },
+    {
+      "actions": null,
+      "category": "generate",
+      "desc": "导出世界书成品（html/json/markdown）到 <组>/成品/，只回路径与字节数。校验不过不动已有成品；outDir 必填且必须落在 成品/ 内。",
+      "feature": "export",
+      "schema": {
+        "properties": {
+          "exclude": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "format": {
+            "enum": [
+              "html",
+              "json",
+              "markdown"
+            ],
+            "type": "string"
+          },
+          "outDir": {
+            "description": "必填：解析后必须落在 成品/ 之内",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format",
+          "outDir"
+        ],
+        "type": "object"
+      },
+      "summary": "出世界书：html / json / markdown",
+      "tool": "wb_export_book"
+    },
+    {
+      "actions": null,
+      "category": "generate",
+      "desc": "导出思维导图（html/mermaid/freemind/md/json），只回路径、节点数与边数。",
+      "feature": "mindmap",
+      "schema": {
+        "properties": {
+          "format": {
+            "enum": [
+              "html",
+              "mermaid",
+              "freemind",
+              "md",
+              "json"
+            ],
+            "type": "string"
+          },
+          "out": {
+            "description": "输出目录（默认 成品/）",
+            "type": "string"
+          },
+          "root": {
+            "description": "只画某一支（条目名或分类名）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "type": "object"
+      },
+      "summary": "出导图：html / mermaid / freemind / md / json",
+      "tool": "wb_export_mindmap"
+    },
+    {
+      "actions": [
+        "export",
+        "query",
+        "stats"
+      ],
+      "category": "generate",
+      "desc": "知识图谱的产出与查看：export 导出 知识图谱.html（自包含/纯简报）、query 查邻居（depth 1/2）、stats 统计。建边用 wb_graph_link。",
+      "feature": "graph",
+      "schema": {
+        "properties": {
+          "action": {
+            "enum": [
+              "export",
+              "query",
+              "stats"
+            ],
+            "type": "string"
+          },
+          "core": {
+            "description": "action=query：只看某一种关系",
+            "type": "string"
+          },
+          "depth": {
+            "description": "action=query：跳数 1 或 2（默认 1）",
+            "type": "integer"
+          },
+          "includeMention": {
+            "description": "action=query：是否带上提及边（默认不带）",
+            "type": "boolean"
+          },
+          "limit": {
+            "description": "action=query：返回边数上限（默认 50）",
+            "type": "integer"
+          },
+          "name": {
+            "description": "action=query：也可以用条目名",
+            "type": "string"
+          },
+          "out": {
+            "description": "导出路径（必须落在 成品/ 内）",
+            "type": "string"
+          },
+          "sid": {
+            "description": "action=query：从哪个条目出发",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "summary": "出图谱：导出 HTML / 查邻居 / 统计",
+      "tool": "wb_export_graph"
+    },
+    {
+      "actions": null,
+      "category": "generate",
+      "desc": "工作区状态：条目数、各组分布、成品出没出、清单确认了没有、哪些能力开着、下一步建议。全自动托管时先跑它，不要猜。",
+      "feature": null,
+      "schema": {
+        "properties": {},
+        "type": "object"
+      },
+      "summary": "报状态：条目/组/产物/下一步建议",
+      "tool": "wb_status"
+    },
+    {
+      "actions": null,
+      "category": "generate",
+      "desc": "确定性校验 + 待办：结构/引用/同名/空字段/未归类，一次报全并给 workOrder；带 text 时只预检一段候选正文，带 texts 时批量写前预检（不落盘，复用结构/两段式/保真/style 谓词）。",
+      "feature": "validate",
+      "schema": {
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "depth": {
+            "description": "action=impact：多跳影响范围深度（1-3，默认 1）",
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "scope": {
+            "description": "entry=校验一条；chapter=校验整组；impact=按 setting_graph 列出改稿直接影响的条目（只读，不自动修改其他条目）",
+            "enum": [
+              "entry",
+              "chapter",
+              "impact"
+            ],
+            "type": "string"
+          },
+          "sid": {
+            "type": "string"
+          },
+          "strictness": {
+            "enum": [
+              "normal",
+              "strict"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "给一段候选正文一起校验（**不写盘**，用来\"先验再写\"）",
+            "type": "string"
+          },
+          "texts": {
+            "description": "批量写前预检：多条候选正文；每条 { fileName?, name?, text }，只做校验不写盘",
+            "items": {
+              "properties": {
+                "fileName": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "type": "object"
+      },
+      "summary": "查错：结构/引用/同名/空字段 + workOrder",
+      "tool": "wb_validate"
+    }
+  ],
+  "toolsCount": 20,
+  "warningCodes": [
+    "ALIAS_DANGLING",
+    "BASE_REV_IGNORED",
+    "BINDING_UNAVAILABLE",
+    "CASCADE_DELETED",
+    "EMPTY_APPEND",
+    "FEATURES_BROKEN",
+    "FIDELITY_GAP",
+    "GROUP_AUTO_BOUND",
+    "INDEX_STALE",
+    "LEGACY_ARG",
+    "NATIVE_ACCESS_HIGH",
+    "NATIVE_WRITE_HIGH",
+    "NO_CHANGE",
+    "NO_OMISSION_NOTE",
+    "NO_REVISION",
+    "PARTIAL_SCOPE",
+    "PROBE_RELAXED",
+    "PROBE_WRITE_BLOCKED",
+    "READ_FAIL",
+    "REASON_THIN",
+    "RELATIONS_LOST",
+    "REVIVED",
+    "SCAN_WARNINGS",
+    "SESSION_WORKSPACE_CHANGED",
+    "STALE_FILE",
+    "STRUCTURE_LOST",
+    "TASKBOOK_CHANGED",
+    "TICKET_CONFLICT",
+    "TICKET_DUPLICATE",
+    "TWO_PHASE_GAP",
+    "TWO_PHASE_OK",
+    "UNINDEXED",
+    "UNLOCK_PENDING",
+    "UNLOCK_USED",
+    "WORKSPACE_FROM_CACHE",
+    "WORKSPACE_INFERRED"
+  ]
+}

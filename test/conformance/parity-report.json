@@ -1,0 +1,260 @@
+{
+  "generatedAt": "2027-01-01T03:13:12.102Z",
+  "node": "v24.21.0",
+  "mode": "check",
+  "contracts": {
+    "ok": true,
+    "reason": null
+  },
+  "cases": [
+    {
+      "id": "graph-and-brief",
+      "description": "wb_graph_link 全动作 + wb_export_graph 全动作 + wb_brief（关系注入）",
+      "covers": {
+        "tools": [
+          "wb_graph_link",
+          "wb_export_graph",
+          "wb_brief"
+        ],
+        "panelActions": []
+      },
+      "ok": true
+    },
+    {
+      "id": "maintenance-lifecycle",
+      "description": "wb_move 全动作 + wb_delete/wb_restore + wb_groups list/create/rename/promote/archive",
+      "covers": {
+        "tools": [
+          "wb_move",
+          "wb_delete",
+          "wb_restore",
+          "wb_groups"
+        ],
+        "panelActions": []
+      },
+      "ok": true
+    },
+    {
+      "id": "panel-apply-flow",
+      "description": "面板动作：adjudicate + applyPlan + applyGrant + applyExecute + optimizerSignal（含一次性 grant 防重复执行）",
+      "covers": {
+        "tools": [],
+        "panelActions": [
+          "adjudicate",
+          "applyPlan",
+          "applyGrant",
+          "applyExecute",
+          "optimizerSignal"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "panel-model-select",
+      "description": "面板动作：modelSelect（默认模型保存读回、重复选择 changed=false、目录外模型拒绝）",
+      "covers": {
+        "tools": [],
+        "panelActions": [
+          "modelSelect"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "panel-read-surface",
+      "description": "面板动作：status/list/read/validate/features/groups/locate/revisions/catalog/ai_info/declarations",
+      "covers": {
+        "tools": [],
+        "panelActions": [
+          "status",
+          "list",
+          "read",
+          "validate",
+          "features",
+          "groups",
+          "locate",
+          "revisions",
+          "catalog",
+          "ai_info",
+          "declarations"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "panel-write-lifecycle",
+      "description": "面板动作：write + delete + export + migrate（含产物落地与越界/迁移前置拒绝）",
+      "covers": {
+        "tools": [],
+        "panelActions": [
+          "write",
+          "delete",
+          "export",
+          "migrate"
+        ]
+      },
+      "ok": true
+    },
+    {
+      "id": "read-validate",
+      "description": "只读面：wb_list/wb_search/wb_read/wb_lineage/wb_status/wb_validate",
+      "covers": {
+        "tools": [
+          "wb_list",
+          "wb_search",
+          "wb_read",
+          "wb_lineage",
+          "wb_status",
+          "wb_validate"
+        ],
+        "panelActions": []
+      },
+      "ok": true
+    },
+    {
+      "id": "sources-drafts-exports",
+      "description": "wb_sources 全动作 + wb_draft_write/read + wb_export_book/wb_export_mindmap（含越界拒绝）",
+      "covers": {
+        "tools": [
+          "wb_sources",
+          "wb_draft_write",
+          "wb_draft_read",
+          "wb_export_book",
+          "wb_export_mindmap"
+        ],
+        "panelActions": []
+      },
+      "ok": true
+    },
+    {
+      "id": "wb-list-empty",
+      "description": "wb_list 在空 V2 工作区的公开回执（默认 + includeDeleted/limit）",
+      "covers": {
+        "tools": [
+          "wb_list"
+        ],
+        "panelActions": []
+      },
+      "ok": true
+    },
+    {
+      "id": "write-and-ticket",
+      "description": "wb_ticket 全动作 + wb_write create/update/section/append/variant/write-set 与严格票据门",
+      "covers": {
+        "tools": [
+          "wb_ticket",
+          "wb_write"
+        ],
+        "panelActions": []
+      },
+      "ok": true
+    }
+  ],
+  "coverage": {
+    "ok": true,
+    "tools": {
+      "total": 20,
+      "covered": 20,
+      "declared": [
+        "wb_brief",
+        "wb_delete",
+        "wb_draft_read",
+        "wb_draft_write",
+        "wb_export_book",
+        "wb_export_graph",
+        "wb_export_mindmap",
+        "wb_graph_link",
+        "wb_groups",
+        "wb_lineage",
+        "wb_list",
+        "wb_move",
+        "wb_read",
+        "wb_restore",
+        "wb_search",
+        "wb_sources",
+        "wb_status",
+        "wb_ticket",
+        "wb_validate",
+        "wb_write"
+      ],
+      "executed": [
+        "wb_brief",
+        "wb_delete",
+        "wb_draft_read",
+        "wb_draft_write",
+        "wb_export_book",
+        "wb_export_graph",
+        "wb_export_mindmap",
+        "wb_graph_link",
+        "wb_groups",
+        "wb_lineage",
+        "wb_list",
+        "wb_move",
+        "wb_read",
+        "wb_restore",
+        "wb_search",
+        "wb_sources",
+        "wb_status",
+        "wb_ticket",
+        "wb_validate",
+        "wb_write"
+      ],
+      "missing": [],
+      "unexpected": []
+    },
+    "panelActions": {
+      "total": 21,
+      "covered": 21,
+      "declared": [
+        "adjudicate",
+        "ai_info",
+        "applyExecute",
+        "applyGrant",
+        "applyPlan",
+        "catalog",
+        "declarations",
+        "delete",
+        "export",
+        "features",
+        "groups",
+        "list",
+        "locate",
+        "migrate",
+        "modelSelect",
+        "optimizerSignal",
+        "read",
+        "revisions",
+        "status",
+        "validate",
+        "write"
+      ],
+      "executed": [
+        "adjudicate",
+        "ai_info",
+        "applyExecute",
+        "applyGrant",
+        "applyPlan",
+        "catalog",
+        "declarations",
+        "delete",
+        "export",
+        "features",
+        "groups",
+        "list",
+        "locate",
+        "migrate",
+        "modelSelect",
+        "optimizerSignal",
+        "read",
+        "revisions",
+        "status",
+        "validate",
+        "write"
+      ],
+      "missing": [],
+      "unexpected": []
+    },
+    "caseProblems": []
+  },
+  "ok": true
+}

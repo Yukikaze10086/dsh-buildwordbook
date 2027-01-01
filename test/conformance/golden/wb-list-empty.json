@@ -1,0 +1,34 @@
+{
+  "description": "wb_list 在空 V2 工作区的公开回执（默认 + includeDeleted/limit）",
+  "id": "wb-list-empty",
+  "normalized": {
+    "receipts": [
+      {
+        "action": "wb_list",
+        "data": {
+          "categories": [],
+          "children": 0,
+          "group": "00",
+          "hasEntries": false,
+          "next": "这个组还没有条目：先 wb_sources{action:\"list\"} 看来源，再 wb_write{action:\"create\"} 建第一条。",
+          "total": 0
+        },
+        "ok": true,
+        "warnings": []
+      },
+      {
+        "action": "wb_list",
+        "data": {
+          "categories": [],
+          "children": 0,
+          "group": "00",
+          "hasEntries": false,
+          "next": "这个组还没有条目：先 wb_sources{action:\"list\"} 看来源，再 wb_write{action:\"create\"} 建第一条。",
+          "total": 0
+        },
+        "ok": true,
+        "warnings": []
+      }
+    ]
+  }
+}

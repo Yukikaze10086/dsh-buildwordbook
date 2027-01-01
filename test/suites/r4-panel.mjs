@@ -1,4 +1,4 @@
-﻿// R4-1：面板通道（/api/worldbook）+ 浏览器半包契约。
+// R4-1：面板通道（/api/worldbook）+ 浏览器半包契约。
 //
 // 面板不走工具，所以这套要分别验两头：
 //   ① Host 侧动作：直接调 handlePanelRequest，断言动作表、错误码、core 同源、成品落点；
@@ -11,9 +11,9 @@ import { makeWorkspace, docText } from '../support/workspace.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const load = (rel) => import(new URL(rel, new URL('../../', import.meta.url)).href)
 
-const { handlePanelRequest, PANEL_ACTIONS, decodeSessionDirName } = await load('src/server/index.mjs')
+const { handlePanelRequest, PANEL_ACTIONS, decodeSessionDirName } = await load('src/interface/panel/index.mjs')
 // 任务书口径：设置页的开关改了，这段文字必须跟着变（否则就是"只换了 UI"）
-const { settingsContract } = await load('src/panel-settings.mjs')
+const { settingsContract } = await load('src/application/workflows/index.mjs')
 
 function panelConfig(ws) {
   return {
@@ -283,16 +283,23 @@ const RENDER_POPULATED = {
         { key: 'injectC', label: '注入C', text: '片段 C 的正文' },
         { key: 'injectD', label: '注入D', text: '片段 D 的正文' },
       ],
+      templates: [
+        { key: 'general', label: '通用世界书', text: '' },
+        { key: 'trpg_rulebook', label: 'TRPG 规则书', text: '规则书模板正文' },
+        { key: 'trpg_module', label: 'TRPG 模组 / 战役', text: '模组模板正文' },
+        { key: 'game_setting', label: '游戏设定集', text: '游戏模板正文' },
+        { key: 'novel_setting', label: '小说设定集', text: '小说模板正文' },
+      ],
     },
     docs: { count: 2, errors: 0 },
     outputs: { book: true, preview: false, mindmap: true },
     repo: 'D:/ws/大肥鱼仓库',
     studio: 'D:/ws/大肥鱼工作室',
-    docsDir: 'D:/ws/大肥鱼工作室/创作台/设定条目',
-    tempDocsDir: 'D:/ws/大肥鱼工作室/创作台/草稿',
-    resultsDir: 'D:/ws/大肥鱼工作室/成品',
-    resultsBookHtml: 'D:/ws/大肥鱼工作室/成品库/世界书.html',
-    resultsMindmap: 'D:/ws/大肥鱼工作室/成品库/世界书思维导图.html',
+    docsDir: 'D:/ws/大肥鱼工作室/未分组/设定',
+    tempDocsDir: 'D:/ws/大肥鱼工作室/未分组/工作区/草稿',
+    resultsDir: 'D:/ws/大肥鱼工作室/未分组/成品',
+    resultsBookHtml: 'D:/ws/大肥鱼工作室/未分组/成品/世界书.html',
+    resultsMindmap: 'D:/ws/大肥鱼工作室/未分组/成品/世界书思维导图.html',
     previewPath: null,
     features: { read: true, search: true, write: true, delete: true, append: true, export: true, mindmap: true, graph: false, evolution: false, validate: false },
     featureOrder: ['read', 'search', 'write', 'delete', 'append', 'export', 'mindmap', 'graph', 'evolution', 'validate'],
@@ -345,9 +352,9 @@ const RENDER_POPULATED = {
         { key: 'export', label: '导出成品', state: 'pending' },
       ],
       reported: [{ at: '2026-11-25T02:58:00.000Z', label: 'agent 正在阅读文件' }],
-      progressPath: '大肥鱼工作室/创作台/工作日志/进度.json',
+      progressPath: '大肥鱼工作室/未分组/工作区/进度.json',
     },
-    instruction: '# 世界书任务书 · 全量运行\n\n## 来源清单\n- [user-material] 大肥鱼仓库/投递/稿子.txt',
+    instruction: '# 世界书任务书 · 全量运行\n\n## 来源清单\n- [user-material] 大肥鱼仓库/未分组/投递/稿子.txt',
     taskPath: '大肥鱼工作室/任务书.md',
     // 区域1：按组分节的清单（含「引用 N 次 / 被 M 条设定引用 / 新增·历史」）
     inventory: {
@@ -360,7 +367,7 @@ const RENDER_POPULATED = {
           newCount: 1,
           historyCount: 0,
           entries: [
-            { id: 'file:/ws/大肥鱼仓库/投递/稿子.txt', kind: 'file', label: '稿子.txt', relPath: '大肥鱼仓库/投递/稿子.txt', bytes: 1234, size: '1.2 KB', role: 'user-material', status: 'new', times: 0, refEntries: 0, refLocators: 0, checked: true, selectable: true },
+            { id: 'file:/ws/大肥鱼仓库/未分组/投递/稿子.txt', kind: 'file', label: '稿子.txt', relPath: '大肥鱼仓库/未分组/投递/稿子.txt', bytes: 1234, size: '1.2 KB', role: 'user-material', status: 'new', times: 0, refEntries: 0, refLocators: 0, checked: true, selectable: true },
           ],
         },
         {
@@ -369,7 +376,7 @@ const RENDER_POPULATED = {
           newCount: 1,
           historyCount: 1,
           entries: [
-            { id: 'file:/ws/大肥鱼仓库/投递/卷二.txt', kind: 'file', label: '卷二.txt', relPath: '大肥鱼仓库/投递/卷二.txt', bytes: 2048, size: '2.0 KB', role: 'user-material', status: 'history', times: 3, refEntries: 2, refLocators: 3, checked: true, selectable: true },
+            { id: 'file:/ws/大肥鱼仓库/未分组/投递/卷二.txt', kind: 'file', label: '卷二.txt', relPath: '大肥鱼仓库/未分组/投递/卷二.txt', bytes: 2048, size: '2.0 KB', role: 'user-material', status: 'history', times: 3, refEntries: 2, refLocators: 3, checked: true, selectable: true },
             { id: 'url:https://chat.deepseek.com/share/abc', kind: 'url', label: 'https://chat.deepseek.com/share/abc', role: 'share', status: 'new', times: 0, refEntries: 0, refLocators: 0, checked: true, selectable: true },
           ],
         },
@@ -442,12 +449,20 @@ export const suite = {
       const ws = await makeWorkspace({ name: 'panel' })
       try {
         const config = panelConfig(ws)
-        const post = (body) => handlePanelRequest({ method: 'POST', body: { ...body, cwd: ws.cwd, sessionId: ws.sessionId }, config })
+        const post = (body) => handlePanelRequest({ method: 'POST', body: { ...body, cwd: ws.cwd, sessionId: ws.sessionId }, config, sessions: ws.sessions })
 
         t.eq((await post({ action: 'nope' })).body.code, 'INVALID_CONTENT', '未知动作 → INVALID_CONTENT')
-        t.eq(PANEL_ACTIONS.length, 13, '动作表 13 条（revisions + migrate + catalog）')
+    t.eq(PANEL_ACTIONS.length, 21, '动作表 21 条（含 applyGrant/applyExecute/optimizerSignal/modelSelect/declarations）')
+    t.ok(PANEL_ACTIONS.includes('adjudicate'), '动作表包含用户裁决 adjudicate')
     t.includes(PANEL_ACTIONS, 'revisions', '修订时间线是面板动作之一')
     t.includes(PANEL_ACTIONS, 'migrate', '「版本迁移」是面板动作之一')
+    t.includes(PANEL_ACTIONS, 'applyPlan', 'apply 前置计划是面板动作之一')
+    t.includes(PANEL_ACTIONS, 'optimizerSignal', 'optimizer 完成信号确认/延后是面板动作之一')
+    t.includes(PANEL_ACTIONS, 'applyGrant', 'apply grant 生成是面板动作之一')
+    t.includes(PANEL_ACTIONS, 'applyExecute', 'apply 执行是面板动作之一')
+    t.includes(PANEL_ACTIONS, 'modelSelect', '模型选择是面板动作之一')
+    t.eq(PANEL_ACTIONS.includes('page'), false, '增强页面板动作已移除')
+    t.eq(PANEL_ACTIONS.includes('completerGrant'), false, 'completer 授权动作已移除')
 
         const status = await post({ action: 'status' })
         t.eq(status.status, 200, 'status 走通')
@@ -455,8 +470,8 @@ export const suite = {
         t.eq(status.body.data.version, '2.1.0', '版本从 package.json 现读')
         t.eq(status.body.data.group.gid, '00', '默认组 00')
         t.ok(status.body.data.features.read === true, 'features 默认 read 开')
-        t.ok(status.body.data.paths.docs.endsWith('设定条目'), '回执里给出 docs 路径')
-        t.ok(fs.existsSync(path.join(ws.cwd, '大肥鱼工作室', '创作台')), '工作区目录齐备')
+        t.ok(status.body.data.paths.docs.endsWith('未分组' + path.sep + '设定') || status.body.data.paths.docs.endsWith('未分组/设定'), '回执里给出 docs 路径（V2：未分组/设定）')
+        t.ok(fs.existsSync(path.join(ws.cwd, '大肥鱼工作室', '未分组')), '工作区目录齐备')
 
         // 写入走的是与工具同一个 core：带 reason / baseRev 规则、台账落库
         const created = await post({
@@ -486,8 +501,8 @@ export const suite = {
 
         const exported = await post({ action: 'export', kind: 'book', format: 'html' })
         t.eq(exported.body.ok, true, '面板导出成功')
-        t.eq(exported.body.data.path, '大肥鱼工作室/成品库/世界书.html', '导出落到 成品/')
-        t.ok(fs.existsSync(path.join(ws.cwd, '大肥鱼工作室', '成品库', '世界书.html')), '成品真的在盘上')
+        t.eq(exported.body.data.path, '大肥鱼工作室/未分组/成品/世界书.html', '导出落到 成品/')
+        t.ok(fs.existsSync(path.join(ws.cwd, '大肥鱼工作室', '未分组', '成品', '世界书.html')), '成品真的在盘上')
 
         const mindmap = await post({ action: 'export', kind: 'mindmap', format: 'html' })
         t.eq(mindmap.body.ok, true, '导图导出成功')
@@ -500,9 +515,7 @@ export const suite = {
         const back = await post({ action: 'features', patch: { graph: false } })
         t.eq(back.body.data.features.graph, false, '也能关')
 
-        /* ── 2026-11-26 新开关：引用总闸 / 链接拆解 / 放开限制 ──
-         * 这三个是设置页新长的，必须有真后端：能被 settings 接受、能落到 features、
-         * 关掉引用总闸时任务书口径必须跟着改（不是只换个 UI）。 */
+        /* ── 引用总闸 / 链接拆解；放开限制已按 2.2 设计退场 ── */
         const citeOff = await post({ action: 'settings', patch: { citeEnabled: false } })
         t.eq(citeOff.body.data.settings.citeEnabled, false, '「开启引用」总闸可关')
         t.includes(citeOff.body.data.changed, 'citeEnabled', '改动如实回执')
@@ -511,22 +524,23 @@ export const suite = {
         t.eq(splitOff.body.data.settings.splitLinks, false, '「链接拆解」可关（关=只本地保存）')
 
         const unrestricted = await post({ action: 'settings', patch: { unrestricted: true } })
-        t.eq(unrestricted.body.data.settings.unrestricted, true, '「放开限制」可开')
-        t.eq(unrestricted.body.data.features?.unrestricted, true, '放开限制会同步到 features（agent 那边读得到）')
+        t.eq(unrestricted.body.data.settings.unrestricted, undefined, '「放开限制」已从设置退场')
+        t.includes(unrestricted.body.data.rejected, 'unrestricted', '不能再用旧字段放开限制')
+        t.eq(unrestricted.body.data.features?.unrestricted, undefined, 'features 不再有 unrestricted')
 
         const contractOff = settingsContract({ citeEnabled: false, useUserSource: true, useAiSupplement: true })
         t.ok(contractOff.some((line) => line.includes('不要求')), '引用总闸关掉 → 任务书说不要求溯源')
         const contractOn = settingsContract({ citeEnabled: true, useUserSource: true, useAiSupplement: true })
         t.ok(contractOn.some((line) => line.includes('要求') && line.includes('定位符')), '总闸打开 → 恢复溯源要求')
         const contractFree = settingsContract({ unrestricted: true })
-        t.ok(contractFree.some((line) => line.includes('放开限制')), '放开限制会写进任务书口径')
+        t.eq(contractFree.some((line) => line.includes('放开限制')), false, '旧 unrestricted 不再写进任务书口径')
 
         /* 版本迁移：新工作区没有 设定条目 文本 → 必须明确报「前置不满足」，且不写坏东西 */
         const migrateDry = await post({ action: 'migrate', dryRun: true })
         t.eq(migrateDry.body.ok, true, '迁移动作有回执（不抛）')
         t.ok(Array.isArray(migrateDry.body.data.lines), '迁移回执带日志行')
         t.ok(migrateDry.body.data.lines.length > 0, '演练至少有一行日志')
-        t.eq(fs.existsSync(path.join(ws.cwd, '大肥鱼工作室', '创作台', '设定条目', '设定条目.db')), false, '演练不写库文件')
+        t.eq(fs.existsSync(path.join(ws.cwd, '大肥鱼工作室', '未分组', '设定', '设定条目.db')), false, '演练不写库文件')
 
         // 软删必须赶在切组之前：条目建在组 00，`groups bind 01` 之后拿组 00 的 sid 去删就是越组
         // （core 回 NOT_FOUND，看着像「面板删不了」）。删除前那次 update 已把 rev 推到 2。
@@ -541,9 +555,9 @@ export const suite = {
         t.eq(status2.body.data.group.gid, '01', '绑组后 status 跟着变')
 
         // 只读通道不许写
-        const getWrite = await handlePanelRequest({ method: 'GET', body: { action: 'write', cwd: ws.cwd, sessionId: ws.sessionId }, config })
+        const getWrite = await handlePanelRequest({ method: 'GET', body: { action: 'write', cwd: ws.cwd, sessionId: ws.sessionId }, config, sessions: ws.sessions })
         t.eq(getWrite.body.code, 'INVALID_CONTENT', 'GET 通道拒绝写动作（只读）')
-        const getStatus = await handlePanelRequest({ method: 'GET', body: { action: 'status', cwd: ws.cwd, sessionId: ws.sessionId }, config })
+        const getStatus = await handlePanelRequest({ method: 'GET', body: { action: 'status', cwd: ws.cwd, sessionId: ws.sessionId }, config, sessions: ws.sessions })
         t.eq(getStatus.body.ok, true, 'GET 通道可以取 status')
 
         /**
@@ -551,10 +565,10 @@ export const suite = {
          * 某些宿主/中间层会往注册过的路由发"探测式 POST"（空 body）。
          * 这种请求没危险也没意义 —— 当只读快照回就行，不该在面板上挂一条错误。
          */
-        const postNoAction = await handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId: ws.sessionId }, config })
+        const postNoAction = await handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId: ws.sessionId }, config, sessions: ws.sessions })
         t.eq(postNoAction.body.ok, true, 'POST 没有 action 也当只读快照（不弹红字）')
         t.eq(postNoAction.body.route, 'api/worldbook', '无 action 的 POST 回的是快照')
-        const postUnknown = await handlePanelRequest({ method: 'POST', body: { action: 'nope', cwd: ws.cwd, sessionId: ws.sessionId }, config })
+        const postUnknown = await handlePanelRequest({ method: 'POST', body: { action: 'nope', cwd: ws.cwd, sessionId: ws.sessionId }, config, sessions: ws.sessions })
         t.eq(postUnknown.body.code, 'INVALID_CONTENT', '有 action 但不认识 → 仍然报错（别把真错也吞掉）')
       } finally {
         ws.cleanup()
@@ -573,7 +587,7 @@ export const suite = {
         const config = panelConfig(ws)
 
         // ① 会话解析（最可靠）
-        const fakeSessions = { async get(id) { return id === 'sess-A' ? { header: { cwd: ws.cwd } } : null } }
+        const fakeSessions = { async get(id) { return id === 'sess-A' ? { header: { id: 'sess-A', cwd: ws.cwd } } : null } }
         const bySession = await handlePanelRequest({ method: 'POST', body: { action: 'status', sessionId: 'sess-A' }, config, sessions: fakeSessions })
         t.eq(bySession.body.ok, true, 'sessionId 能解析到工作区（sessions 服务）')
         t.eq(bySession.body.data.workspaceSource, 'session', '来源标注为 session（不是客户端缓存）')
@@ -582,15 +596,15 @@ export const suite = {
         // ② 会话登记表（2.0 的第 3 级）：sessions 服务这次拿不到，但这条会话登记过 → 仍能站起来
         const deadSessions = { async get() { return null } }
         const byMemo = await handlePanelRequest({ method: 'POST', body: { action: 'status', sessionId: 'sess-A' }, config, sessions: deadSessions })
-        t.eq(byMemo.body.ok, true, 'sessions 服务失手时，会话登记表兜得住（2.0 同款设计）')
-        t.eq(byMemo.body.data.workspaceSource, 'session-memo', '来源标注为 session-memo')
+        t.eq(byMemo.body.ok, false, 'D1：sessions 服务查不到时不再用会话登记表兜底')
+        t.eq(byMemo.body.code, 'WORKSPACE_UNRESOLVED', 'D1：拒绝码 WORKSPACE_UNRESOLVED')
 
         // ②' 顺序守卫：会话服务**必须有最高优先级**，不能被登记表里的旧值压住
         //     （2026-11-26 自查：先前登记表排在会话之前，换工作区后仍用旧目录且看不出异常）
         //     注意：候选目录还必须"像世界书工作区"（有 大肥鱼仓库/）—— 否则会被判成空壳目录跳过
         const otherCwd = path.join(ws.cwd, '世界书工作区-另一个')
         fs.mkdirSync(path.join(otherCwd, '大肥鱼仓库'), { recursive: true })
-        const movedSessions = { async get() { return { header: { cwd: otherCwd } } } }
+        const movedSessions = { async get() { return { header: { id: 'sess-A', cwd: otherCwd } } } }
         const byMoved = await handlePanelRequest({ method: 'POST', body: { action: 'status', sessionId: 'sess-A' }, config, sessions: movedSessions })
         t.eq(byMoved.body.data.workspace, otherCwd, '会话说了新目录就用新目录（不被登记表旧值压住）')
         t.eq(byMoved.body.data.workspaceSource, 'session', '来源仍是 session（权威）')
@@ -600,9 +614,8 @@ export const suite = {
          * 旁边的另一个工作区（哪怕语料更多）不允许自动抢。缺骨架就让「检查工作区」在这里建。
          * 这两条是反向守门：以前那种"看起来像不像 / 去下一层找更像的"已被明确否掉。 */
         const shellRoot = path.join(ws.cwd, 'shell-root')
-        fs.mkdirSync(path.join(shellRoot, '大肥鱼工作室', '创作台'), { recursive: true })
-        fs.writeFileSync(path.join(shellRoot, '大肥鱼工作室', '创作台', '设定条目.db'), '')
-        const shellSessions = { async get() { return { header: { cwd: shellRoot } } } }
+        fs.mkdirSync(shellRoot, { recursive: true })
+        const shellSessions = { async get() { return { header: { id: 'sess-A', cwd: shellRoot } } } }
         const byShell = await handlePanelRequest({ method: 'POST', body: { action: 'status', sessionId: 'sess-A' }, config, sessions: shellSessions })
         t.eq(byShell.body.data.workspace, shellRoot, '空壳目录也照用（会话在哪儿，产物就在哪儿）')
         t.eq(byShell.body.data.workspaceSource, 'session', '来源为 session（不因为"看着不像"就换）')
@@ -613,7 +626,7 @@ export const suite = {
         const childWs = path.join(parentOnly, '另一个工作区')
         fs.mkdirSync(path.join(childWs, '大肥鱼仓库'), { recursive: true })
         const childConfig = { ...config, dataDir: path.join(ws.dataDir, 'child-profile') }
-        const childSessions = { async get() { return { header: { cwd: parentOnly } } } }
+        const childSessions = { async get() { return { header: { id: 'sess-child', cwd: parentOnly } } } }
         const byChild = await handlePanelRequest({ method: 'POST', body: { action: 'status', sessionId: 'sess-child' }, config: childConfig, sessions: childSessions })
         t.eq(byChild.body.data.workspace, parentOnly, '不因为下一层有"更像的目录"就跳过去（会话目录优先）')
         t.eq(byChild.body.data.workspaceSource, 'session', '来源仍是 session')
@@ -629,34 +642,40 @@ export const suite = {
         const badCwd = await handlePanelRequest({ method: 'POST', body: { action: 'status', cwd: path.join(ws.cwd, '不存在') }, config: freshConfig })
         t.eq(badCwd.body.code, 'WORKSPACE_UNRESOLVED', '不存在的目录不算工作区')
 
-        // ④ 显式 cwd 优先，且**上一次对齐的目录**可以沿用（2.0 的 lastBuiltWorkspace）
-        const byExplicit = await handlePanelRequest({ method: 'POST', body: { action: 'status', sessionId: 'sess-A', cwd: ws.cwd, cwdExplicit: true }, config, sessions: fakeSessions })
-        t.eq(byExplicit.body.data.workspaceSource, 'explicit', '用户显式选择优先于 sessions')
+        // ④ D1：显式 cwd 不能覆盖可信会话；无会话时也不再用 last-built / client-cache 兜底
+        const byExplicit = await handlePanelRequest({ method: 'POST', body: { action: 'status', sessionId: 'sess-A', cwd: path.join(ws.cwd, '不存在'), cwdExplicit: true }, config, sessions: fakeSessions })
+        t.eq(byExplicit.body.ok, true, 'D1：显式 cwd 被忽略，仍按可信会话解析')
+        t.eq(byExplicit.body.data.workspaceSource, 'session', 'D1：workspaceSource 只能是 session，不再出现 explicit')
+        t.eq(byExplicit.body.data.workspace, ws.cwd, 'D1：工作区来自可信会话而不是 body.cwd')
         const freshSessionId = 'sess-never-seen'
         const afterPick = await handlePanelRequest({ method: 'POST', body: { action: 'status', sessionId: freshSessionId }, config, sessions: deadSessions })
-        t.eq(afterPick.body.ok, true, '本 profile 对齐过之后：会话解析失效也能站起来（2026-11-26 的回归守门）')
-        t.eq(afterPick.body.data.workspaceSource, 'last-built', '来源标注为 last-built（2.0 的 lastBuiltWorkspace）')
-        t.ok((afterPick.body.warnings ?? []).some((warning) => warning.code === 'WORKSPACE_INFERRED'), '回执带 WORKSPACE_INFERRED 告警（说清是按上次对齐的目录推的）')
-        // 显式 cwd 也接受 GET 那种字符串形式（`cwdExplicit=1`）
+        t.eq(afterPick.body.ok, false, 'D1：没有可信会话时不再沿用 last-built')
+        t.eq(afterPick.body.code, 'WORKSPACE_UNRESOLVED', 'D1：last-built 兜底被拒')
         const byQuery = await handlePanelRequest({ method: 'GET', body: { action: 'status', cwd: ws.cwd, cwdExplicit: '1' }, config })
-        t.eq(byQuery.body.data.workspaceSource, 'explicit', 'GET 的 cwdExplicit=1 也认（面板 GET 快照带的就是字符串）')
+        t.eq(byQuery.body.ok, false, 'D1：GET cwdExplicit 不能绕过可信会话')
+        t.eq(byQuery.body.code, 'WORKSPACE_UNRESOLVED', 'D1：GET 无会话被拒')
 
         // 手填路径的常见脏输入：带引号 / 行尾空格（从资源管理器复制就是这样）
         const quoted = await handlePanelRequest({ method: 'POST', body: { action: 'status', cwd: `"${ws.cwd}"  ` }, config: freshConfig })
-        t.eq(quoted.body.ok, true, '带引号与行尾空格的路径也能认（2026-11-26 手填路径容错）')
-        t.eq(quoted.body.data.workspaceSource, 'client-cache', '按面板缓存的 cwd 解析')
+        t.eq(quoted.body.ok, false, 'D1：只带 cwd（含引号/空格）的请求不再被接受')
+        t.eq(quoted.body.code, 'WORKSPACE_UNRESOLVED', 'D1：无会话的 cwd 被拒')
 
         /* 诊断流水：宿主日志不落盘，所以每条面板请求写一行到 dataDir */
         const diagFile = path.join(freshConfig.dataDir, 'panel-diagnostics.jsonl')
         t.eq(fs.existsSync(diagFile), true, '面板请求写诊断流水（panel-diagnostics.jsonl）')
         const diagLines = fs.readFileSync(diagFile, 'utf8').trim().split('\n').filter(Boolean)
         t.ok(diagLines.length >= 2, '流水里有多条记录')
-        const lastDiag = JSON.parse(diagLines.at(-1))
+        const wsDiagLines = fs.readFileSync(path.join(config.dataDir, 'panel-diagnostics.jsonl'), 'utf8').trim().split('\n').filter(Boolean)
+        const wsParsed = wsDiagLines.map((line) => JSON.parse(line))
+        const okDiag = wsParsed.find((item) => item.kind === 'action' && item.action === 'status' && item.workspaceSource === 'session')
+        t.ok(okDiag, '流水记了成功 status 的 workspaceSource=session（排障关键字段）')
+        t.includes(okDiag?.workspace ?? '', 'panel-session', '流水记了解析到的目录')
+        const parsedDiag = diagLines.map((line) => JSON.parse(line))
+        const lastDiag = parsedDiag.at(-1)
         t.eq(lastDiag.action, 'status', '流水记了动作名')
-        t.eq(lastDiag.workspaceSource, 'client-cache', '流水记了工作区来源（排障关键字段）')
-        t.includes(lastDiag.workspace, 'panel-session', '流水记了解析到的目录')
+        t.eq(lastDiag.code, 'WORKSPACE_UNRESOLVED', '最后被拒请求在流水里记了拒绝码')
         // 失败也必须留痕（这正是"定位不到工作区"要查的那条）
-        const failedDiag = diagLines.map((line) => JSON.parse(line)).filter((item) => item.kind === 'error')
+        const failedDiag = parsedDiag.filter((item) => item.kind === 'error')
         t.ok(failedDiag.some((item) => item.code === 'WORKSPACE_UNRESOLVED'), '失败的请求也记了错误码')
 
         /* 候选目录：把 ~/.dsh/sessions 的目录名解回路径（面板拿不到会话时的兜底入口） */
@@ -688,6 +707,14 @@ export const suite = {
 
       t.ok(captured, 'client.js 通过 window.__ModuleLoader__.load 注册')
       t.eq(captured.id, 'dsh-buildwordbook', '模块 id 与包名一致')
+      t.eq(typeof captured.meta, 'function', 'Client 模块注册带 meta()（DSH 样式元数据）')
+      const meta = captured.meta()
+      t.eq(typeof meta?.stylesheets?.['client.css']?.text, 'function', 'meta.stylesheets 声明 client.css 样式描述符')
+      const cssText = meta.stylesheets['client.css'].text({ asset: (ref) => ref })
+      t.ok(typeof cssText === 'string' && cssText.includes('.wb-root'), 'stylesheets text() 返回面板样式文本')
+      t.includes(source, 'function metaStylesheetInstalled()', '旧宿主（忽略 meta 的 0.2.x）保留样式回退检测')
+      t.includes(source, "const inlineStyleFallback = metaStylesheetInstalled() ? null : h('style', null, CSS)", '内联 <style> 只在旧宿主上作为回退渲染')
+      t.eq((source.match(/h\('style', null, CSS\)/g) ?? []).length, 1, '内联 <style> 只剩旧宿主回退这一处')
       const mod = captured.factory(requireStub)
       t.eq(mod.inject, ['slots', 'sidebarRightTabs', 'sidebarRight'], 'inject 声明了三个客户端服务')
       t.eq(typeof mod.apply, 'function', '有 apply')
@@ -800,7 +827,7 @@ export const suite = {
       for (const dead of ['wb-select', 'wb-dirSelect', 'wb-foldBtn', 'wb-foldArrow', 'wb-setRowHead', 'wb-caret', 'wb-drop']) {
         t.eq(source.includes(dead), dead === 'wb-drop', `${dead} 已退役（只剩一套 .wb-dd${dead === 'wb-drop' ? '；wb-drop 是拖入区、不是展开控件' : ''}）`)
       }
-      t.eq(/[▾▸]/.test(source), false, '不再用 ▾/▸ 文字箭头（箭头一律 CSS 画）')
+      t.ok(/content:\s*['"][▾▸]['"]/.test(source), '折叠/下拉使用标准 chevron（▸/▾）')
 
       // 先剥掉注释：注释不是选择器，夹在两条规则之间会把下一条规则的选择器污染掉
   const cssNoComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -889,12 +916,12 @@ export const suite = {
         return out.join(' ')
       }
 
-      /* ① 四张卡，顺序：提示词 → 基础设置 → 高级设置 → 面板设置
+      /* ① 三张设置卡：基础设置 → 高级设置 → 面板设置；提示词移到执行区
          （2026-11-28 用户定版：能力开关 / 维护仓库 / 诊断信息 收进「面板设置」做二级子页） */
       const cards = details.filter((node) => /(^|\s)card(\s|$)/.test(cls(node)))
-      t.eq(cards.length, 4, `四张设置卡（实际 ${cards.length}）`)
+      t.eq(cards.length, 3, `三张设置卡（实际 ${cards.length}）`)
       const cardTitles = cards.map((card) => text(card).slice(0, 12))
-      const expectedTitles = ['提示词', '基础设置', '高级设置', '面板设置']
+      const expectedTitles = ['基础设置', '高级设置', '面板设置']
       t.eq(
         cardTitles.map((title) => expectedTitles.findIndex((prefix) => title.startsWith(prefix))),
         expectedTitles.map((_, index) => index),
@@ -956,51 +983,75 @@ export const suite = {
       t.includes(text(groups[0]), '引用原文', '组内有「引用原文」')
       t.includes(text(groups[0]), '引用拓展', '组内有「引用拓展」')
 
-      /* ⑤ 提示词卡：输入框 → 注入片段 → 三个动作 */
-      const promptCard = cards.find((card) => text(card).includes('提示词'))
-      const promptText = text(promptCard)
-      t.ok(promptCard, '有提示词卡')
-      t.ok(textareas.length >= 1, '提示词卡有文本域')
-      t.includes(promptText, '保存提示词', '动作 1：保存提示词')
-      t.includes(promptText, '恢复提示词', '动作 2：恢复提示词')
-      t.includes(promptText, '清空提示词', '动作 3：清空提示词')
-      t.includes(promptText, '保存提示词', '三个按钮直接跟在注入片段后面（用户定版布局）')
-      // 真顺序守门：输入框 → 注入片段 → 三个按钮（用源码里三处锚的先后关系钉住）
-      const atArea = source.indexOf("style: { minHeight: '120px' }")
-      const atInject = source.indexOf("className: 'wb-injectRow'")
-      const atSave = source.indexOf("'保存提示词',")
-      t.ok(atArea > 0 && atInject > atArea && atSave > atInject, `提示词卡布局顺序正确（输入框 ${atArea} → 注入片段 ${atInject} → 按钮 ${atSave}）`)
-      // 折叠区里的库不抢主布局：库在按钮之后
-      t.ok(source.indexOf('提示词库（已存') > atSave, '提示词库收在三个按钮之后')
-      // 构建号显示在标题栏（缓存排查用）
-      t.includes(source, '`v${hostVersion} · ${CLIENT_BUILD}`', '标题栏把「版本 · 构建号」合成一处显示（一眼看出是不是旧缓存）')
-      const injects = []
-      ;(function walk(node) {
-        if (!node || typeof node !== 'object') return
-        if (Array.isArray(node)) return node.forEach(walk)
-        if (/(^|\s)wb-inject(\s|$)/.test(cls(node))) injects.push(node)
-        kidsOf(node).forEach(walk)
-      })({ children: promptCard })
-      const injectTags = Array.isArray(RENDER_POPULATED.result.promptLibrary?.tags) ? RENDER_POPULATED.result.promptLibrary.tags : []
-      t.eq(injects.length, injectTags.length, `注入片段按钮 = 提示词库里的片段数（${injectTags.length} 个）`)
-      t.ok(injects.length >= 1, '至少渲染出一个注入片段')
-      /**
-       * 四个注入片段**等分整行**（用户 2026-12-01）。
-       * 守两件事：flex:1 1 0（平分宽度，不是按内容长短排）+ min-width:0（窄了先省略，
-       * 而不是把其中一个挤到第二行 —— 那看起来像少了一个按钮）。
-       */
-      t.match(source, /\.wb-inject\{flex:1 1 0;min-width:0;/, '注入片段等分整行（flex:1 1 0 + min-width:0）')
-      t.match(source, /\.wb-injectRow\{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch\}/, '注入片段行是 flex 容器且竖向拉伸（四个按钮等高）')
-      /**
-       * 点一下就能在模板里看到那一句（用户 2026-12-01）：
-       * 之前片段只改 promptTags，输入框里的文本不变 —— 人看不到"最终会注入什么"。
-       * 现在点击会走 applyTagToPrompt 把片段正文并进提示词，并同时落到本地设置 + 服务端。
-       */
-      t.includes(source, 'applyTagToPrompt(shown, tag.text, on)', '片段点击会把正文并进提示词模板')
-      t.includes(source, 'const applyTagToPrompt = (text, piece, on)', '提示词合并是具名函数（可单独读、可单独改）')
-      t.includes(source, 'if (has) return body', '重复点同一片段不会把句子插两遍（幂等）')
-      t.includes(source, 'patchLocalSettings({ prompt: nextText, promptTags: nextTags })', '注入结果落本地设置（刷新后仍在）')
-      t.includes(source, "void savePanelSetting({ prompt: nextText, promptTags: nextTags }, null, { quiet: true })", '注入结果同步服务端（任务书要用）')
+      /* ⑤ 提示词页（增强层移除后：显示框 → 四种注入预设 → 确认行） */
+      const flowRender = renderScenario(source, { scenario: 'populated', view: 'flow' })
+      const flowText = (node) => text(node)
+      const promptNode = (flowRender.details ?? []).find((node) => flowText(node).includes('世界书提示词'))
+      t.ok(Boolean(promptNode), '执行区有世界书提示词折叠区')
+      if (promptNode) {
+        t.eq(promptNode.props?.open, false, '世界书提示词默认折叠（点击标题展开）')
+        const promptText = flowText(promptNode)
+        for (const removed of ['设定集类型模板', '模板正文（切换后注入任务书）', '用户补充提示词', '最终注入预览', '当前注入：', '通用世界书：不追加额外模板']) {
+          t.ok(!promptText.includes(removed), `提示词页不再出现「${removed}」`)
+        }
+        const promptBox = (flowRender.textareas ?? []).find((node) => node?.props?.['aria-label'] === '提示词显示框')
+        t.ok(Boolean(promptBox), '提示词区有带 aria-label 的提示词显示框')
+        t.includes(String(promptBox?.props?.value ?? ''), '默认提示词正文', '提示词显示框默认显示内置默认提示词')
+        t.eq(promptText.includes('世界书增强类型'), false, '不再显示世界书增强类型下拉')
+        t.includes(promptText, '清空设置', '确认行有清空设置')
+        t.includes(promptText, '恢复默认', '确认行有恢复默认')
+        t.includes(promptText, '保存设置', '确认行有保存设置')
+        t.ok(flowRender.textareas.length >= 1, '提示词区有文本域')
+        const injects = []
+        ;(function walk(node) {
+          if (!node || typeof node !== 'object') return
+          if (Array.isArray(node)) return node.forEach(walk)
+          if (/(^|\s)wb-inject(\s|$)/.test(cls(node))) injects.push(node)
+          kidsOf(node).forEach(walk)
+        })({ children: promptNode })
+        const injectTags = Array.isArray(RENDER_POPULATED.result.promptLibrary?.tags) ? RENDER_POPULATED.result.promptLibrary.tags : []
+        t.eq(injects.length, injectTags.length, `注入片段按钮 = 片段数（${injectTags.length} 个）`)
+        t.eq(injects.length, 4, '四种注入预设状态')
+      }
+      t.ok(source.indexOf('promptCardSlot') > 0 && source.indexOf('expertCardSlot') > source.indexOf('promptCardSlot'), '提示词在专家增强上方')
+      const expertNode = (flowRender.details ?? []).find((node) => flowText(node).includes('专家增强'))
+      t.eq(expertNode?.props?.open, false, '专家增强默认折叠')
+      t.eq(source.includes('最终注入预览'), false, '提示词区不再展示最终注入预览')
+      t.eq(source.includes("className: 'wb-finalPromptPreview'"), false, '提示词区不再渲染最终注入预览卡片')
+      t.eq(source.includes("className: 'wb-templatePreview'"), false, '提示词区不再渲染模板正文卡片')
+      t.includes(source, 'Host 监控', '执行区展示 Host 监控卡片')
+      t.includes(source, '预检：', 'Host 卡片展示父会话预检状态')
+      t.eq(source.includes('retryTask'), false, 'page 任务重试入口已移除')
+      t.eq(source.includes('requestBuild'), false, 'page builder 请求入口已移除')
+      t.eq(source.includes('enhancementTypes'), false, '增强类型设置已移除')
+      t.eq(source.includes('刷新模型'), false, '模型卡刷新模型按钮已移除')
+      t.eq(source.includes('当前DSH 默认：'), false, '模型卡当前默认行已移除')
+      t.includes(source, '选择一个执行模型', '模型卡说明已简化')
+      t.includes(source, 'applyTagToPrompt(promptEditorText, tag.text, on)', '片段点击合并到提示词尾部')
+      t.includes(source, 'writeWorkspaceFile', '保存设置请求宿主写工作区文件')
+      t.includes(source, 'setLocalSettings((prev) => ({ ...prev, prompt: nextText, promptTags: nextTags }))', '注入结果同步到本地面板设置')
+      // 标题栏只显示实际运行沙箱的版本号（不显示客户端构建号）
+      t.includes(source, '`v${hostVersion}`', '标题栏显示实际运行沙箱的版本号')
+      t.includes(source, '插件版本（跟随当前运行的代码沙箱）', '标题栏版本说明跟随运行沙箱')
+      t.eq(source.includes('v${hostVersion} · ${CLIENT_BUILD}'), false, '标题栏不再拼接客户端构建号')
+      t.eq(source.includes('（① 会把 大肥鱼仓库/ 与 大肥鱼工作室/ 的目录一次性建好'), false, '载入区不再展示一次性建目录说明')
+      t.eq(source.includes('—（点「生成清单」自动算）'), false, '概览不再使用点生成清单自动算占位')
+      t.includes(source, '生成清单后自动计算', '概览保留生成清单后自动计算提示')
+      t.includes(source, '模型选项 · ', '运行方案顶部有模型选项摘要')
+      t.eq(source.includes("'当前会话模型'"), false, '模型卡片不再展示当前会话模型行')
+      t.eq(source.includes("'DSH 默认模型'"), false, '模型卡片不再展示 DSH 默认模型行')
+      t.includes(source, '无法估算价格', '价目未知时显示「无法估算价格」')
+      t.includes(source, 'wb-priceUnknown', '无法估算价格使用红色加粗样式')
+      t.includes(source, 'scope: modelScope', '模型卡提交父会话/子代理作用域')
+      t.includes(source, "'remote:desktopFiles'", 'DSH 0.4 Cordis 关联服务键使用 remote:desktopFiles')
+      t.includes(source, "'remote.desktopFiles'", '保留旧键 remote.desktopFiles 兼容 0.3')
+      t.includes(source, 'estimatePeak', '模型选择携带本次估算上限用于余额对比')
+      t.includes(source, 'sufficiency', '模型选择回执展示余额是否足够')
+      t.eq(source.includes('wb-modelRow'), false, '模型卡片不再保留旧状态行结构')
+      t.includes(source, 'modelOptionsCard', '模型选项使用可折叠卡片')
+      const modelNode = (flowRender.details ?? []).find((node) => flowText(node).includes('模型选项'))
+      t.ok(Boolean(modelNode), '运行方案渲染出模型选项卡片')
+      t.eq(modelNode?.props?.open, false, '模型选项默认折叠')
 
       /* ⑥ 面板设置：高峰期警告 / 工作日志 / 版本迁移（一键 + 演练） */
       const panelText = text(cards.find((card) => text(card).startsWith('面板设置')))
@@ -1010,9 +1061,10 @@ export const suite = {
       t.includes(source, "send('migrate'", '版本迁移真的调面板动作（不是死按钮）')
 
       /* ⑦ 危险项：放开限制必须二次确认 */
-      t.includes(source, "danger: true", '「放开限制」标成危险项')
+        t.eq(source.includes("field: 'unrestricted'"), false, '旧「放开限制」控件已从面板移除')
       t.includes(source, 'setAsk({ title: confirm.title', '危险项开启前先弹确认')
-      t.includes(source, "if (ev.target === ev.currentTarget) setAsk(null)", '确认弹窗可以点外部取消')
+        t.includes(source, "if (ev.target === ev.currentTarget) setAsk(null)", '确认弹窗可以点外部取消')
+        t.includes(source, "send('ai_info'", '提交确认后自动查询余额做预算对比（不额外开 agent 轮）')
 
       /* ⑧ 静态：旧的 .wb-switch 方案已退役（统一到 .wb-led） */
       t.eq(/className: 'wb-switch/.test(source), false, '设置页不再用旧的 .wb-switch 行')
@@ -1048,7 +1100,9 @@ export const suite = {
       t.includes(source, '面板数据还没加载到', '数据为空时给出明确横幅（不再假装一切正常）')
       // 注入片段缺失时给出原因，而不是空一片
       t.includes(source, '提示词库还没加载到', '提示词库为空时说明原因')
+      t.eq(source.includes('分组由智能导入里的「语料组」决定'), false, '旧的投递/链接放置提示已删除')
+      t.includes(css, '.wb-root::before{', '面板有磨砂底层的视觉层')
+      t.includes(css, '.wb-btn.primary{', '主操作按钮有明确对比样式')
     }
   },
 }
-

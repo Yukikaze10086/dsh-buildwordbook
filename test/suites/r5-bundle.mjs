@@ -69,7 +69,7 @@ export const suite = {
       }
       mod.apply(ctx, { dataDir: ws.dataDir, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室' })
 
-      t.eq(tools.size, 19, `发布物注册了 ${tools.size} 个工具（全部主名）`)
+      t.eq(tools.size, 20, `发布物注册了 ${tools.size} 个工具（全部主名）`)
       for (const name of ['wb_brief', 'wb_write', 'wb_move', 'wb_status', 'wb_export_book', 'wb_validate']) {
         t.includes([...tools.keys()], name, `发布物含 ${name}`)
       }
@@ -84,12 +84,16 @@ export const suite = {
       const at = { agent: { session: { header: { id: ws.sessionId, cwd: ws.cwd } } } }
       const write = tools.get('wb_write')
       t.eq(typeof write.execute, 'function', '发布物的工具带 execute')
+      const ticketTool = tools.get('wb_ticket')
+      const claimed = await ticketTool.execute({ action: 'claim', targets: [{ name: '打包民', category: 'species', op: 'create', summary: '发布物自检' }] }, at)
+      t.eq(claimed?.ok, true, '发布物 wb_ticket claim 可用（默认严格档先领票）')
       const made = await write.execute(
         {
           action: 'create',
           target: { category: 'species', name: '打包民' },
           markdown: '# 打包民\n简介：发布物自检。\n详情：真的写进去了。\n',
           reason: '发布物自检',
+          ticketId: claimed?.data?.granted?.[0]?.ticketId ?? null,
         },
         at,
       )

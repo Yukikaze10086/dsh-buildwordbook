@@ -11,9 +11,9 @@ import { makeWorkspace } from '../support/workspace.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const load = (rel) => import(new URL(rel, new URL('../../', import.meta.url)).href)
 
-const { handlePanelRequest } = await load('src/server/index.mjs')
-const { composePrompt, DEFAULT_TASK_PROMPT, PROMPT_TAGS } = await load('src/panel-settings.mjs')
-const { DEFAULT_PANEL_SETTINGS, setSettingsStore } = await load('src/panel-settings.mjs')
+const { handlePanelRequest } = await load('src/interface/panel/index.mjs')
+const { composePrompt, DEFAULT_TASK_PROMPT, PROMPT_TAGS } = await load('src/application/workflows/index.mjs')
+const { DEFAULT_PANEL_SETTINGS, setSettingsStore } = await load('src/application/workflows/index.mjs')
 
 function panelConfig(ws) {
   return { repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', title: '世界观设定书', dataDir: ws.dataDir, packageDir: ROOT, version: '2.1.0' }
@@ -29,7 +29,9 @@ export const suite = {
     {
       t.eq(composePrompt({}).source, 'default', '空提示词 → 用默认提示词')
       t.eq(composePrompt({}).text, DEFAULT_TASK_PROMPT, '默认提示词就是 DEFAULT_TASK_PROMPT')
-      t.match(composePrompt({ promptTags: ['detail'] }).text, /尽量写细/, '只选快速选项也能合成')
+      const tagsOnly = composePrompt({ promptTags: ['detail'] }).text
+      t.match(tagsOnly, /尽量写细/, '只选快速选项也能合成')
+      t.ok(tagsOnly.includes(DEFAULT_TASK_PROMPT), '只选快速选项时默认提示词作为正文并在尾部追加片段')
       const both = composePrompt({ prompt: '要能念出来。', promptTags: ['detail', 'concise'] })
       t.match(both.text, /要能念出来。/, '用户文本在')
       t.match(both.text, /尽量写细/, '选中的片段在')
@@ -49,7 +51,7 @@ export const suite = {
       setSettingsStore(settingsStore)
       try {
         const config = panelConfig(ws)
-        const post = (body) => handlePanelRequest({ method: 'POST', body: { ...body, cwd: ws.cwd, sessionId: ws.sessionId }, config })
+        const post = (body) => handlePanelRequest({ method: 'POST', body: { ...body, cwd: ws.cwd, sessionId: ws.sessionId }, config, sessions: ws.sessions })
 
         const initial = (await post({ action: 'settings' })).body.result
         t.eq(initial.settings.useUserSource, true, '默认引用用户原文')
@@ -83,7 +85,7 @@ export const suite = {
         t.eq(on.features?.mindmap, true, '开导图 → features.mindmap 同步为 true')
         t.eq(on.features?.graph, true, '开图谱 → features.graph 同步')
         t.eq(on.features?.evolution, true, '开演变史 → features.evolution 同步')
-        t.eq(on.features?.validate, true, '开精确性校验 → features.validate 同步')
+        t.eq(on.features?.validate, true, 'validate 能力默认开启；strictValidate 不再作为它的耦合开关')
         const again = (await post({ action: 'settings', patch: { mindmap: false } })).body.result
         t.eq(again.features?.mindmap, false, '关掉导图 → features.mindmap 也关')
 
@@ -103,13 +105,16 @@ export const suite = {
 
         // 任务书注入：口径 + 提示词
         const b64 = (text) => Buffer.from(text, 'utf8').toString('base64')
+        // V2：先通过面板建组（注册表 + 组目录），再导入到该组。
+        const madeFirst = await post({ action: 'groups', create: '第一卷' })
+        t.eq(madeFirst.body.ok, true, '面板先建第一卷（V2 注册表）')
         await post({ action: 'import', groups: [{ name: '第一卷', files: [{ name: '稿子.txt', data: b64('北方有霜城。'.repeat(20)) }] }] })
         const scan = (await post({ action: 'scan' })).body.result
         const ids = (scan.inventory.entries ?? []).filter((e) => e.kind !== 'invalid').map((e) => e.id)
         await post({ action: 'confirm', selected: ids })
         const task = await post({ action: 'task', mode: 'full' })
         t.eq(task.body.result?.ok, true, '任务书生成成功')
-        const md = fs.readFileSync(path.join(ws.cwd, task.body.result?.taskPath ?? ws.paths.task), 'utf8')
+        const md = fs.readFileSync(path.resolve(ws.cwd, task.body.result?.taskPath ?? ws.paths.task), 'utf8')
         t.includes(md, '## 本次口径', '任务书里有「本次口径」')
         t.includes(md, '## 用户对这本书的要求（提示词）', '任务书里有提示词段')
         t.includes(md, '面向跑团主持人。', '注入了用户提示词')
@@ -120,7 +125,7 @@ export const suite = {
         // 关掉"引用用户原文" → 口径改成不要求溯源
         await post({ action: 'settings', patch: { useUserSource: false } })
         const task2 = await post({ action: 'task', mode: 'full' })
-        const md2 = fs.readFileSync(path.join(ws.cwd, task2.body.result?.taskPath ?? ws.paths.task), 'utf8')
+        const md2 = fs.readFileSync(path.resolve(ws.cwd, task2.body.result?.taskPath ?? ws.paths.task), 'utf8')
         t.includes(md2, '不要求**溯源', '关掉「引用用户原文」后口径随之改变')
 
         /**
@@ -146,11 +151,61 @@ export const suite = {
         const md3 = fs.readFileSync(path.join(ws.cwd, task3.body.result?.taskPath ?? ws.paths.task), 'utf8')
         t.includes(md3, DEFAULT_TASK_PROMPT.split('\n')[0], '提示词清空后注入默认提示词')
 
-        // 客户端静态守卫：默认提示词要**回填**进输入框（不是只挂在 placeholder 上）
+        // 增强类型已随增强层移除：设置键被拒，任务书不再注入增强类型段。
+        const rejectedEnhancement = (await post({ action: 'settings', patch: { prompt: '', promptTags: [], enhancementTypes: ['trpg_module'] } })).body.result
+        t.includes(rejectedEnhancement.rejected, 'enhancementTypes', '增强类型设置键已移除并被拒')
+        const taskNoEnhance = await post({ action: 'task', mode: 'full' })
+        const mdNoEnhance = fs.readFileSync(path.join(ws.cwd, taskNoEnhance.body.result?.taskPath ?? ws.paths.task), 'utf8')
+        t.eq(mdNoEnhance.includes('本轮启用的世界书增强类型'), false, '任务书不再注入增强类型段')
+
+        // 保存设置 → 工作区生成对应的提示词设置文件
+        const savedPage = await post({
+          action: 'settings',
+          patch: { prompt: '给主持人看的版本。', promptTags: ['detail'] },
+          writeWorkspaceFile: true,
+        })
+        const promptFileRel = savedPage.body?.result?.promptSettingsFile
+        t.includes(String(promptFileRel ?? ''), '提示词设置.json', '保存设置返回工作区提示词设置文件路径')
+        t.ok(promptFileRel ? fs.existsSync(path.join(ws.cwd, promptFileRel)) : false, '提示词设置文件真的写在工作区')
+        if (promptFileRel) {
+          const savedJson = JSON.parse(fs.readFileSync(path.join(ws.cwd, promptFileRel), 'utf8'))
+          t.eq(savedJson.prompt, '给主持人看的版本。', '文件内保存一次性提示词')
+          t.eq((savedJson.promptTags ?? []).join(','), 'detail', '文件内保存注入片段')
+          t.eq('enhancementTypes' in savedJson, false, '文件内不再保存增强类型')
+          t.includes(savedJson.defaultPrompt, DEFAULT_TASK_PROMPT.split('\n')[0], '文件内带默认提示词，便于读取')
+          t.includes(savedJson.composedPrompt, '尽量写细', '文件内带合成后的提示词')
+          const removedPage = await post({
+            action: 'settings',
+            patch: { prompt: '', promptTags: [] },
+            removeWorkspaceFile: true,
+          })
+          t.includes(String(removedPage.body?.result?.promptSettingsFileRemoved ?? ''), '提示词设置.json', '清空/恢复默认返回已移除的提示词设置文件')
+          t.eq(fs.existsSync(path.join(ws.cwd, promptFileRel)), false, '清空/恢复默认会移除过期的提示词设置文件')
+        }
+        await post({ action: 'settings', patch: { prompt: '', promptTags: [] } })
+
+        // 客户端静态守卫：默认提示词要**回填**进显示框；四段式布局与三个确认动作
         const clientSrc = fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8')
-        t.includes(clientSrc, '|| promptLib.defaultPrompt', '提示词输入框回填默认提示词')
-        t.includes(clientSrc, 'promptTags.includes(tag.key)', '快速选项按勾选状态高亮')
-        t.includes(clientSrc, '当前注入：', '预览上方显示"当前注入"来源')
+        t.includes(clientSrc, '|| promptLib.defaultPrompt', '提示词显示框回填默认提示词')
+        t.includes(clientSrc, 'promptTags.includes(tag.key)', '四种注入预设按勾选状态高亮')
+        t.includes(clientSrc, "'aria-pressed': promptTags.includes(tag.key)", '预设按钮暴露 aria-pressed 状态')
+        t.includes(clientSrc, 'promptLocked', '提示词页操作有统一进行中锁')
+        t.includes(clientSrc, 'removeWorkspaceFile: true', '清空/恢复默认同步清理已生成的工作区提示词设置文件')
+        t.includes(clientSrc, "...next.filter((item) => item.kind === 'error')", '新的成功提示替换旧成功提示，不再堆积')
+        t.eq(clientSrc.includes('void sendPromptPagePatch({ prompt: nextText'), false, '预设切换不绕过保存按钮自动落盘')
+        const cssSrc = fs.readFileSync(path.join(ROOT, 'client.css'), 'utf8')
+        t.includes(cssSrc, 'flex:1 1 104px', '窄面板下预设按钮允许换行（最小宽度）')
+        t.eq(clientSrc.includes('当前注入：'), false, '不再显示"当前注入"摘要')
+        t.eq(clientSrc.includes('最终注入预览'), false, '不再显示"最终注入预览"')
+        t.eq(clientSrc.includes('设定集类型模板'), false, '不再显示"设定集类型模板"')
+        for (const label of ['清空设置', '恢复默认', '保存设置']) {
+          t.includes(clientSrc, label, `提示词页含「${label}」`)
+        }
+        t.eq(clientSrc.includes('世界书增强类型'), false, '提示词页不再显示世界书增强类型')
+        t.eq(clientSrc.includes('增强页管理'), false, '面板不再显示增强页管理')
+        t.eq(clientSrc.includes('刷新模型'), false, '模型卡不再有独立刷新模型按钮')
+        t.eq(clientSrc.includes('当前DSH 默认：'), false, '模型卡不再显示当前DSH默认行')
+        t.includes(clientSrc, '选择一个执行模型', '模型卡说明改为选择一个执行模型')
       } finally {
         ws.cleanup()
       }
@@ -166,7 +221,7 @@ export const suite = {
       setSettingsStore(store)
       try {
         const config = panelConfig(ws)
-        const post = (body) => handlePanelRequest({ method: 'POST', body: { ...body, cwd: ws.cwd, sessionId: ws.sessionId }, config })
+        const post = (body) => handlePanelRequest({ method: 'POST', body: { ...body, cwd: ws.cwd, sessionId: ws.sessionId }, config, sessions: ws.sessions })
 
         // ① 存两份提示词 + 选中第二份
         const first = await post({ action: 'settings', patch: { prompts: [{ id: 'p1', name: '简洁版', text: '只写规则。' }], activePromptId: 'p1' } })
@@ -193,6 +248,7 @@ export const suite = {
             method: 'POST',
             body: { action: 'settings', cwd: other.cwd, sessionId: other.sessionId },
             config: otherConfig,
+            sessions: other.sessions,
           })
           t.eq(reread.body.result.settings.prompts.length, 2, '换工作区后提示词库还在（设置存在插件目录，不在工作区）')
           t.eq(reread.body.result.settings.activePromptId, 'p2', '换工作区后选中项也还在')
@@ -208,7 +264,7 @@ export const suite = {
         /**
          * ④ 提示词会真的进任务书（选中的那份文本 → 任务书）。
          *
-         * 2026-12-04：这条原来断言 `src/panel-settings.mjs` 里出现 `settings.prompt`
+         * 2026-12-04：这条原来断言 `src/application/workflows/index.mjs` 里出现 `settings.prompt`
          * —— 那是个**注释**里的子串，注释迁出后恒假，等于一条假断言。改成真行为：
          * 先确认来源（任务书要 phase 到 confirmed），再生成任务书，看选中的提示词有没有落进去。
          */
@@ -216,18 +272,23 @@ export const suite = {
 
         /* ⑤ 工作区里**只**留语料与台账：确认一次来源后，台账落在工作区，设置不落 */
         const b64 = (text) => Buffer.from(text, 'utf8').toString('base64')
+        // V2：先在面板建组（注册表 + 目录 + 组库），再导入；确认会自动切到该组。
+        const madeLibGroup = await post({ action: 'groups', create: '第一卷' })
+        t.eq(madeLibGroup.body.ok, true, '面板先建第一卷（V2 注册表）')
         await post({ action: 'import', groups: [{ name: '第一卷', files: [{ name: '语料.txt', data: b64('北方有雪城。'.repeat(20)) }] }] })
         const scanned = (await post({ action: 'scan' })).body.result
         const ids = (scanned.inventory.entries ?? []).filter((entry) => entry.kind !== 'invalid').map((entry) => entry.id)
-        await post({ action: 'confirm', selected: ids })
-        t.ok(fs.existsSync(path.join(ws.paths.logs, '引用历史.json')), '台账（引用历史）落在工作区')
-        t.eq(fs.existsSync(path.join(ws.paths.logs, 'settings.json')), false, '设置不落在工作区（只留语料与台账）')
+        const confirmedLib = await post({ action: 'confirm', selected: ids })
+        t.eq(confirmedLib.body.ok, true, '确认来源成功（V2 切到第一卷）')
+        const libWork = path.join(ws.cwd, '大肥鱼工作室', '第一卷', '工作区')
+        t.ok(fs.existsSync(path.join(libWork, '引用历史.json')), '台账（引用历史）落在组工作区')
+        t.eq(fs.existsSync(path.join(libWork, 'settings.json')), false, '设置不落在工作区（只留语料与台账）')
 
         // ④' 真行为：选中的提示词文本要进任务书（替代原来那条读注释的假断言）
         const task = await post({ action: 'task', mode: 'full' })
         t.eq(task.body.result?.ok, true, '确认来源后能生成任务书')
         t.includes(
-          fs.readFileSync(path.join(ws.cwd, task.body.result?.taskPath ?? ws.paths.task), 'utf8'),
+          fs.readFileSync(path.resolve(ws.cwd, task.body.result?.taskPath ?? path.join(libWork, '任务书.md')), 'utf8'),
           '机制、代价、例外都写清。',
           '选中的提示词真的写进了任务书',
         )
@@ -237,4 +298,3 @@ export const suite = {
     }
   },
 }
-

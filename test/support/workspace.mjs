@@ -1,4 +1,5 @@
 // 测试支撑：在临时目录里搭一个真工作区（真 fs、真 sqlite），不碰用户数据。
+// 2.2+ 运行时只支持 V2 布局（组优先）；测试夹具从第一天起就是 V2。
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -9,19 +10,31 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..', '..')
 const load = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href)
 
-export async function makeWorkspace({ docs = [], features = null, bind = '00', name = 'ws', twoPhase = 'warn', layout = 'legacy' } = {}) {
-  const { layoutPaths, ensureWorkspaceLayout } = await load('src/workspace-layout.mjs')
-  const { createContext } = await load('src/core/context.mjs')
-  const { withSubject } = await load('src/core/context.mjs')
+export async function makeWorkspace({ docs = [], features = null, bind = '00', name = 'ws', twoPhase = 'warn' } = {}) {
+  const { layoutBase, ensureWorkspaceV2, groupDirsV2 } = await load('src/infrastructure/fs/layout/v2.mjs')
+  const { createContext, withSubject } = await load('src/application/workspace/index.mjs')
 
   const base = fs.mkdtempSync(path.join(os.tmpdir(), `wb-${name}-`))
   const cwd = path.join(base, '会话工作区')
   const dataDir = path.join(base, '插件数据')
   fs.mkdirSync(cwd, { recursive: true })
   fs.mkdirSync(dataDir, { recursive: true })
-  ensureWorkspaceLayout({ cwd })
 
-  const paths = layoutPaths({ cwd })
+  ensureWorkspaceV2({ cwd })
+  const globalBase = layoutBase({ cwd })
+  const dirs = groupDirsV2(globalBase, { gid: '00', dir: '未分组' })
+  const paths = {
+    ...globalBase,
+    ...dirs,
+    // 兼容旧字段名（测试里大量使用）
+    repoInbox: dirs.inbox,
+    linksDir: dirs.links,
+    workbench: dirs.studioRoot,
+    exportFiles: path.join(dirs.results, '导出文件'),
+    aiLibrary: path.join(dirs.results, '导出文件', 'AI文库'),
+    usage: path.join(globalBase.cwd, '使用说明.md'),
+  }
+
   for (const doc of docs) {
     const relative = typeof doc === 'string' ? doc : doc.file
     const text = typeof doc === 'string' ? '' : doc.text
@@ -35,11 +48,17 @@ export async function makeWorkspace({ docs = [], features = null, bind = '00', n
   }
 
   const sessionId = `session-${name}`
+  // D1：测试里模拟宿主 sessions 服务；只有真实存在的当前会话才能被面板解析。
+  const sessions = {
+    async get(id) {
+      return id === sessionId ? { id: sessionId, header: { id: sessionId, cwd } } : null
+    },
+  }
   const subject = withSubject({ sessionId, dataDir })
   if (bind) subject.bind(bind)
-  const config = { repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', dataDir, twoPhase, layout }
+  const config = { repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', dataDir, twoPhase }
   const context = createContext({ cwd, config, subject, mode: 'rw' })
-  const { closeAllStores } = await load('src/store/index.mjs')
+  const { closeAllStores } = await load('src/infrastructure/sqlite/index.mjs')
   const cleanup = () => {
     // Windows 上库文件被打开时删不掉：先关连接（并做 WAL checkpoint）
     try {
@@ -57,11 +76,11 @@ export async function makeWorkspace({ docs = [], features = null, bind = '00', n
        */
     }
   }
-  return { base, cwd, dataDir, sessionId, subject, config, context, paths, cleanup }
+  return { base, cwd, dataDir, sessionId, sessions, subject, config, context, paths, cleanup }
 }
 
 /** 造一篇合法条目文档。 */
-export function docText({ title, summary = '一句话简介。', detail = '一段详情。', sources = ['大肥鱼仓库/投递/稿子.txt'], ai = null, children = [], ts = null }) {
+export function docText({ title, summary = '一句话简介。', detail = '一段详情。', sources = ['大肥鱼仓库/未分组/投递/稿子.txt'], ai = null, children = [], ts = null }) {
   const lines = [`# ${title}`, `简介：${summary}`, `详情：${detail}`, '用户原文：']
   for (const source of sources) lines.push(`${source}${ts ? ` @ts=${ts}` : ''}`)
   for (const source of sources) lines.push(`> 来自 ${source} 的原文。`)
@@ -80,17 +99,17 @@ export function fileName(categoryName, name, subPath = []) {
 
 export async function core() {
   return {
-    layout: await load('src/workspace-layout.mjs'),
-    identity: await load('src/core/identity.mjs'),
-    write: await load('src/core/write.mjs'),
-    read: await load('src/core/read.mjs'),
-    resolve: await load('src/core/resolve.mjs'),
-    reconcile: await load('src/core/reconcile.mjs'),
-    context: await load('src/core/context.mjs'),
-    dao: await load('src/store/dao.mjs'),
-    open: await load('src/store/index.mjs'),
-    reset: await load('src/store/reset.mjs'),
-    ledger: await load('src/store/index.mjs'),
-    envelope: await load('src/core/envelope.mjs'),
+    layout: await load('src/infrastructure/fs/layout/v2.mjs'),
+    identity: await load('src/application/entries/index.mjs'),
+    write: await load('src/application/entries/index.mjs'),
+    read: await load('src/application/entries/index.mjs'),
+    resolve: await load('src/application/entries/index.mjs'),
+    reconcile: await load('src/application/entries/index.mjs'),
+    context: await load('src/application/workspace/index.mjs'),
+    dao: await load('src/infrastructure/sqlite/index.mjs'),
+    open: await load('src/infrastructure/sqlite/index.mjs'),
+    reset: await load('src/infrastructure/sqlite/index.mjs'),
+    ledger: await load('src/infrastructure/sqlite/index.mjs'),
+    envelope: await load('src/kernel/index.mjs'),
   }
 }

@@ -21,10 +21,10 @@ export const suite = {
   async run(t) {
     const ws = await makeWorkspace({ name: 'taskbook' })
     try {
-      const logs = path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志')
+      const logs = path.join(ws.cwd, '大肥鱼工作室', '未分组', '工作区')
       fs.mkdirSync(logs, { recursive: true })
       fs.writeFileSync(
-        path.join(logs, 'features.json'),
+        ws.paths.features,
         JSON.stringify({ read: true, search: true, write: true, validate: true, export: true }),
         'utf8',
       )
@@ -37,7 +37,7 @@ export const suite = {
           cwd: ws.cwd,
           sources: [
             {
-              path: '大肥鱼仓库/投递/稿子.txt',
+              path: '大肥鱼仓库/未分组/投递/稿子.txt',
               role: 'user-material',
               confirmed: true,
               group: '00',
@@ -51,7 +51,7 @@ export const suite = {
         'utf8',
       )
 
-      const pipeline = await load('src/panel/pipeline.mjs')
+      const pipeline = await load('src/application/workflows/index.mjs')
       const result = pipeline.buildTask(ws.context, { mode: 'full', group: null })
 
       // ① 指令要短：两句、不带明细
@@ -60,7 +60,7 @@ export const suite = {
       t.ok(instruction.length <= 220, `指令要清爽（实际 ${instruction.length} 字）`)
       t.eq(instruction.split('\n').length, 2, '指令应为两行')
       t.includes(instruction, result.taskPath, '指令应指明任务书路径')
-      t.notOk(instruction.includes('大肥鱼仓库/投递/稿子.txt'), '指令里不该出现来源明细')
+      t.notOk(instruction.includes('大肥鱼仓库/未分组/投递/稿子.txt'), '指令里不该出现来源明细')
       t.notOk(instruction.includes('## '), '指令里不该有任务书的小节标题')
       t.match(instruction, /不要改写用户原文/, '指令保留一条不可越过的纪律')
 
@@ -69,7 +69,7 @@ export const suite = {
       t.eq(fs.existsSync(taskFile), true, '任务书应写到盘上')
       const book = fs.readFileSync(taskFile, 'utf8')
       t.includes(book, '## 来源清单', '任务书带来源清单')
-      t.includes(book, '大肥鱼仓库/投递/稿子.txt', '任务书列出具体来源')
+      t.includes(book, '大肥鱼仓库/未分组/投递/稿子.txt', '任务书列出具体来源')
       t.includes(book, '## 本次口径', '任务书带本次口径')
       t.includes(book, '## 诚实与工具纪律', '任务书带诚实与工具纪律')
       t.includes(book, '未收录', '任务书要求申报删减')

@@ -49,23 +49,23 @@ export const suite = {
     const ws = await makeWorkspace({ name: 'corpus-pipeline' })
     try {
       // ① 铺语料（真实文件，原样复制）
-      const inbox = path.join(ws.cwd, '大肥鱼仓库', '投递')
+      const inbox = path.join(ws.cwd, '大肥鱼仓库', '未分组', '投递')
       fs.mkdirSync(inbox, { recursive: true })
       for (const file of corpus) fs.copyFileSync(path.join(CORPUS_DIR, file.name), path.join(inbox, file.name))
 
-      const logs = path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志')
+      const logs = path.join(ws.cwd, '大肥鱼工作室', '未分组', '工作区')
       fs.mkdirSync(logs, { recursive: true })
       fs.writeFileSync(
-        path.join(logs, 'features.json'),
+        ws.paths.features,
         JSON.stringify({ read: true, search: true, write: true, delete: true, append: true, export: true, mindmap: true, graph: true, evolution: true, validate: true }),
         'utf8',
       )
 
-      const { contextForExec } = await load('src/core/context.mjs')
-      const pipeline = await load('src/panel/pipeline.mjs')
-      const { commitEntry } = await load('src/core/write.mjs')
-      const { exportWorldbook, exportMindmap, exportGraphHtml } = await load('src/core/export.mjs')
-      const { validateWorldbook } = await load('src/core/validate.mjs')
+      const { contextForExec } = await load('src/application/workspace/index.mjs')
+      const pipeline = await load('src/application/workflows/index.mjs')
+      const { commitEntry } = await load('src/application/entries/index.mjs')
+      const { exportWorldbook, exportMindmap, exportGraphHtml } = await load('src/application/export/index.mjs')
+      const { validateWorldbook } = await load('src/application/entries/index.mjs')
 
       const ctx = contextForExec(
         { agent: { session: { header: { id: ws.sessionId, cwd: ws.cwd } } } },
@@ -80,7 +80,7 @@ export const suite = {
       const CONTROL = new Set(['说明.md', '链接.txt', '外部链接.txt', 'inventory.json'])
       const expected = corpus.filter((file) => !CONTROL.has(file.name)).length
       t.eq(entries.length >= expected, true, `扫描到 ${entries.length} 份来源（可入库语料 ${expected} 份，控制文件 ${corpus.length - expected} 份按设计跳过）`)
-      t.eq(fs.existsSync(path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志', '清单.json')), true, '清单.json 已落盘')
+      t.eq(fs.existsSync(path.join(ws.cwd, '大肥鱼工作室', '未分组', '工作区', '清单.json')), true, '清单.json 已落盘')
 
       // ③ 确认（全选）
       const selected = entries.filter((entry) => entry.selectable !== false).map((entry) => entry.id)
@@ -88,7 +88,7 @@ export const suite = {
       pipeline.confirmSelection(ctx, { selected, roles: {} })
       const afterConfirm = pipeline.pipelineStatus(ctx)
       t.eq(afterConfirm.hasManifest, true, '确认后产出 来源清单.json')
-      const manifestPath = path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志', '来源清单.json')
+      const manifestPath = path.join(ws.cwd, '大肥鱼工作室', '未分组', '工作区', '来源清单.json')
       t.eq(fs.existsSync(manifestPath), true, '来源清单.json 已落盘')
       const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
       t.eq(manifest.sources.length, selected.length, `清单里的来源数 = 勾选数（${manifest.sources.length}）`)
@@ -109,14 +109,14 @@ export const suite = {
       const written = commitEntry(ctx, {
         action: 'create',
         target: { category: 'world', name: '真实语文测试条目' },
-        markdown: `# 真实语文测试条目\n\n简介：用真实语料写的管线测试条目。\n\n详情：验证导出与门禁。\n\n用户原文：\n大肥鱼仓库/投递/${userSide} #1-20\n`,
+        markdown: `# 真实语文测试条目\n\n简介：用真实语料写的管线测试条目。\n\n详情：验证导出与门禁。\n\n用户原文：\n大肥鱼仓库/未分组/投递/${userSide} #1-20\n`,
         reason: '真实语料管线测试',
       })
       t.eq(written.ok === undefined ? true : written.ok, true, '写条目成功')
       t.eq(typeof written.sid, 'string', '写条目回 sid')
 
       // ⑥ 导出三件套
-      const book = await exportWorldbook(ctx, { format: 'html', outDir: '大肥鱼工作室/成品' })
+      const book = await exportWorldbook(ctx, { format: 'html', outDir: '大肥鱼工作室/未分组/成品' })
       t.eq(fs.existsSync(path.join(ws.cwd, book.path)), true, `世界书已导出（${book.bytes} B）`)
       const mindmap = await exportMindmap(ctx, { format: 'html' })
       t.eq(fs.existsSync(path.join(ws.cwd, mindmap.path)), true, `导图已导出（${mindmap.bytes} B）`)
@@ -152,7 +152,7 @@ export const suite = {
       t.eq(conflict?.code, 'REV_CONFLICT', '不带 baseRev 的二次写被 REV_CONFLICT 挡住')
 
       // ⑨ 分享拆解产物的角色判层（本插件自己的产物必须认出来）
-      const inventory = JSON.parse(fs.readFileSync(path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志', '清单.json'), 'utf8'))
+      const inventory = JSON.parse(fs.readFileSync(path.join(ws.cwd, '大肥鱼工作室', '未分组', '工作区', '清单.json'), 'utf8'))
       const shareFile = inventory.entries.find((entry) => /分享链接/.test(entry.label ?? '') || /f3fji|share/.test(entry.label ?? ''))
       if (shareFile) {
         t.eq(['user-material', 'assistant-restate'].includes(shareFile.role), true, `分享拆解产物被判为确定层（${shareFile.role}）`)

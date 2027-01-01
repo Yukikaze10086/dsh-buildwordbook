@@ -1,0 +1,73 @@
+// 功能开关（施工 §7）：`工作区/工作日志/features.json`，启动读一次。
+// 设计说明、历史取舍与踩过的坑见 docs/代码解析.md#src-core-features
+
+import fs from 'node:fs'
+import path from 'node:path'
+import { wbError, CODES } from '../../kernel/index.mjs'
+import { FEATURE_ORDER } from '../../kernel/contracts/index.mjs'
+export { FEATURE_ORDER }
+
+const DEFAULT_FEATURES = Object.freeze({
+  // 基础功能：默认开
+  read: true,
+  search: true,
+  write: true,
+  delete: true,
+  append: true,
+  export: true,
+  // 高级功能：默认关（用户 2026-11-25 裁决 —— 思维导图 / 知识图谱 / 设定演变 / 确定性校验）
+  mindmap: false,
+  graph: false,
+  evolution: false,
+  validate: true,
+})
+
+
+export function readFeatures(featuresFile) {
+  const features = { ...DEFAULT_FEATURES }
+  if (!featuresFile) return { features, exists: false, broken: false }
+  let raw
+  try {
+    raw = fs.readFileSync(featuresFile, 'utf8')
+  } catch {
+    return { features, exists: false, broken: false }
+  }
+  try {
+    const parsed = JSON.parse(raw)
+    if (parsed && typeof parsed === 'object') {
+      for (const key of FEATURE_ORDER) {
+        if (typeof parsed[key] === 'boolean') features[key] = parsed[key]
+      }
+    }
+    return { features, exists: true, broken: false }
+  } catch {
+    return { features, exists: true, broken: true }
+  }
+}
+
+/** 断言某个能力已开。`extra` 用于 graph 的"entries>0"额外条件。 */
+export function assertFeature(featuresFile, name, { extraOk = true, extraHint = '' } = {}) {
+  const { features } = readFeatures(featuresFile)
+  if (!features[name]) {
+    const on = FEATURE_ORDER.filter((k) => features[k])
+    throw wbError(CODES.FEATURE_DISABLED, `能力「${name}」当前是关闭的。`, {
+      hint: `把 features.json 里的 "${name}" 改成 true（或在面板『设置 → 面板设置 → 能力开关 · 本工作区』里打开），当前已开：${on.join(', ')}。`,
+      data: { feature: name, features },
+    })
+  }
+  if (!extraOk) {
+    throw wbError(CODES.FEATURE_DISABLED, `能力「${name}」已开但前置条件不满足。`, { hint: extraHint, data: { feature: name } })
+  }
+  return features
+}
+
+export function writeFeatures(featuresFile, patch) {
+  const { features } = readFeatures(featuresFile)
+  const next = { ...features }
+  for (const [key, value] of Object.entries(patch ?? {})) {
+    if (FEATURE_ORDER.includes(key) && typeof value === 'boolean') next[key] = value
+  }
+  fs.mkdirSync(path.dirname(featuresFile), { recursive: true })
+  fs.writeFileSync(featuresFile, JSON.stringify(next, null, 2) + '\n', 'utf8')
+  return next
+}

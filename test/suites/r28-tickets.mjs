@@ -14,6 +14,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { closePluginDb, loadWorkTicketStore, openPluginDb } from '../../src/infrastructure/plugin-db/index.mjs'
+import { nodeFilePort, nodeHashPort } from '../../src/infrastructure/fs/index.mjs'
+import * as pluginDb from '../../src/infrastructure/plugin-db/index.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..', '..')
@@ -25,20 +28,43 @@ export const suite = {
   kind: 'new',
   batch: 'R28',
   async run(t) {
-    const { claimTicket, releaseTicket, ticketStatus, changedSummary, ticketsFileOf, HISTORY_KEEP, CONFLICT_WINDOW_MS } =
-      await load('src/core/tickets.mjs')
+    const { claimTicket, releaseTicket, renewTicket, ticketStatus, changedSummary, ticketsFileOf, HISTORY_KEEP, CONFLICT_WINDOW_MS } =
+      await load('src/application/tickets/index.mjs')
 
     /* ── ① 票的语义（直接对票簿操作，不掺条目写入）──────────── */
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-tickets-'))
     // 控制面必须在工作区之外：数据目录与工作区是两个平行目录（2026-12-03 用户决断）
     const dataDir = path.join(tmp, 'data')
     const wsDir = path.join(tmp, 'ws')
-    const stub = { config: { dataDir }, paths: { docs: path.join(wsDir, 'docs'), cwd: wsDir }, cwd: wsDir }
+      const stub = { config: { dataDir }, paths: { docs: path.join(wsDir, 'docs'), cwd: wsDir }, cwd: wsDir, ports: { fs: nodeFilePort, hash: nodeHashPort, pluginDb } }
+      const readTicketStore = () => {
+        const db = openPluginDb({ dataDir, roots: [wsDir] })
+        try { return loadWorkTicketStore(db) } finally { closePluginDb(db) }
+      }
+      const legacyKey = path.join(stub.paths.docs, '旧票.txt').split(path.sep).join('/')
+      fs.mkdirSync(stub.paths.docs, { recursive: true })
+      fs.mkdirSync(dataDir, { recursive: true })
+      fs.writeFileSync(path.join(dataDir, '写票.json'), JSON.stringify({
+        version: 1,
+        files: {
+          [legacyKey]: {
+            cwd: wsDir,
+            file: '旧票.txt',
+            holder: { ticketId: 'legacy-ticket', sessionId: 'legacy-session', cwd: wsDir, at: new Date().toISOString(), ttl: 5 * 60 * 1000, renewals: 0, targetName: '旧票', intent: '旧票意图', checkedIn: false },
+            waiting: [],
+            history: [],
+          },
+        },
+      }, null, 2), 'utf8')
+      const legacyStatus = ticketStatus({ context: stub, sessionId: 'legacy-session' })
+      t.eq(legacyStatus.holders.some((row) => row.sessionId === 'legacy-session'), true, '旧 写票.json 首次读取被导入 DB')
+      const legacyClaim = claimTicket({ context: stub, fileRel: '旧票.txt', sessionId: 'new-session', targetName: '旧票' })
+      t.eq(legacyClaim.granted, false, '导入后的旧票仍阻止新会话抢占')
     try {
       t.eq(path.basename(ticketsFileOf(stub)), '写票.json', '票簿落在插件数据目录（不是工作区）')
 
       /* 控制面位置守卫（2026-12-03）：数据目录落在工作区内 / 缺失 → 一律拒，不回退到工作区 */
-      const leaky = { config: { dataDir: path.join(wsDir, '工作日志') }, paths: { docs: path.join(wsDir, 'docs'), cwd: wsDir }, cwd: wsDir }
+      const leaky = { config: { dataDir: path.join(wsDir, '工作日志') }, paths: { docs: path.join(wsDir, 'docs'), cwd: wsDir }, cwd: wsDir, ports: { fs: nodeFilePort, hash: nodeHashPort, pluginDb } }
       let unsafe = null
       try {
         claimTicket({ context: leaky, fileRel: '种族与生命｜甲.txt', sessionId: 'sess-X' })
@@ -53,6 +79,18 @@ export const suite = {
       const a = claimTicket({ context: stub, fileRel: '种族与生命｜甲.txt', sessionId: 'sess-A', targetName: '甲' })
       t.eq(a.granted, true, 'A 领票成功')
       t.ok(typeof a.ticketId === 'string' && a.ticketId.length > 0, '票有 id')
+      claimTicket({ context: stub, fileRel: '种族与生命｜己.txt', sessionId: 'sess-A', targetName: '己' })
+      const renew1 = renewTicket({ context: stub, fileRel: '种族与生命｜己.txt', sessionId: 'sess-A' })
+      const renew2 = renewTicket({ context: stub, fileRel: '种族与生命｜己.txt', sessionId: 'sess-A' })
+      t.eq(renew1.renewed, true, '工作票 v2：同一持有者可续票一次')
+      t.eq(renew1.renewals, 1, '续票计数为 1')
+      t.eq(renew2.renewed, false, '第二次续票被拒')
+      t.eq(renew2.reason, 'limit', '续票上限为 1 次')
+      claimTicket({ context: stub, fileRel: '种族与生命｜庚.txt', sessionId: 'sess-D', targetName: '庚', intent: '补齐庚的规则' })
+      const intentStore = readTicketStore()
+      const intentHolder = intentStore.files?.[path.join(stub.paths.docs, '种族与生命｜庚.txt')]?.holder
+        ?? Object.values(intentStore.files ?? {}).find((item) => item?.holder?.sessionId === 'sess-D')?.holder
+      t.eq(intentHolder?.intent, '补齐庚的规则', '领票记录意图（v2 意图前置）')
 
       const b = claimTicket({ context: stub, fileRel: '种族与生命｜甲.txt', sessionId: 'sess-B', targetName: '甲' })
       t.eq(b.granted, false, 'B 领同一文件 → 拒')
@@ -75,7 +113,7 @@ export const suite = {
       t.eq(b3.recent?.diff, '-旧句 | +新句', 'B 能看到 A **改了什么**（diff 摘要），不只是正文片段')
       t.eq(b3.recent?.checkedIn, true, '历史记录带"已核销"标记')
 
-      const store = JSON.parse(fs.readFileSync(path.join(dataDir, '写票.json'), 'utf8'))
+      const store = readTicketStore()
       const entry = Object.values(store.files)[0]
       t.eq(entry.cwd, wsDir, '票簿记录里带 cwd（跨工作区共享时靠它认亲）')
       t.eq(typeof entry.file, 'string', '票簿记录里带文件名（人看诊断要能读懂）')
@@ -113,7 +151,7 @@ export const suite = {
         claimTicket({ context: stub, fileRel: '种族与生命｜戊.txt', sessionId: 'sess-A', targetName: '戊' })
         releaseTicket({ context: stub, fileRel: '种族与生命｜戊.txt', sessionId: 'sess-A', committed: true, targetName: '戊', contentHash: `h${i}`, reason: `第${i}次`, excerpt: 'x', diff: `+第${i}行`, now: now + i })
       }
-      const store2 = JSON.parse(fs.readFileSync(path.join(dataDir, '写票.json'), 'utf8'))
+      const store2 = readTicketStore()
       const wu = Object.entries(store2.files).find(([, v]) => String(v.file ?? '').includes('戊'))?.[1]
       t.eq(wu.history.length, HISTORY_KEEP, `每个文件只留最近 ${HISTORY_KEEP} 次写入（现在是 ${HISTORY_KEEP}）`)
       t.eq(HISTORY_KEEP, 10, '历史条数按用户要求放宽到 10')
@@ -132,14 +170,16 @@ export const suite = {
         features: { read: true, search: true, write: true, delete: true, append: true, export: true },
       })
       try {
-        const { contextForExec } = await load('src/core/context.mjs')
-        const { commitEntry } = await load('src/core/write.mjs')
+        const { contextForExec, bindSession } = await load('src/application/workspace/index.mjs')
+        const { commitEntry } = await load('src/application/entries/index.mjs')
         const ctxOf = (sid) =>
           contextForExec(
             { agent: { session: { header: { id: sid, cwd: ws.cwd } } } },
             { dataDir: ws.dataDir, cwd: ws.cwd, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', title: 'x' },
             { mode: 'rw' },
           )
+        bindSession(ws.dataDir, 'agent-A', '00')
+        bindSession(ws.dataDir, 'agent-B', '00')
         const ctxA = ctxOf('agent-A')
         const ctxB = ctxOf('agent-B')
 
@@ -147,8 +187,8 @@ export const suite = {
         const made = commitEntry(ctxA, { action: 'create', target: { category: 'species', name: '甲乙丙' }, markdown: '# 甲乙丙\n简介：A 写的第一版。\n详情：x。\n', reason: '首次建立条目' })
         t.ok(Boolean(made.sid), 'A 建条目成功（票自动领/核销）')
 
-        // 票的键是**文档相对**路径（commitEntry 内部这么算），不是工作区相对路径
-        const fileRel = String(made.file).split('设定条目/').pop()
+        // 票的键是**文档相对**路径（commitEntry 内部这么算：docs 目录下的文件名）
+        const fileRel = String(made.file).split(/[\\/]/).pop()
 
         // A 手动占住这张票，模拟"正在写"
         const hold = claimTicket({ context: ctxA, fileRel, sessionId: 'agent-A', targetName: '甲乙丙' })

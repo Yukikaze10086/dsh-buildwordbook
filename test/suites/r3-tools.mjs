@@ -22,7 +22,7 @@ export const suite = {
         // 这里能 boot 成功，本身就是“没有裸读未声明服务”的回归保护。
         const plugin = await bootPlugin({ dataDir: ws.dataDir })
         /**
-       * 2026-11-30：旧名别名已摘除，只剩 19 个主名。
+       * 2026-11-30：旧名别名已摘除，只剩 20 个主名。
        * 断言"新名一个不少、旧名仍在（迁移期不断人）"。
        */
       const registered = plugin.order.slice().sort()
@@ -37,13 +37,13 @@ export const suite = {
       for (const legacy of ['wb_append', 'wb_export', 'wb_mindmap', 'wb_evolution']) {
         t.ok(!registered.includes(legacy), `旧名已摘除：${legacy}`)
       }
-      t.eq(registered.length, 19, `共 19 个工具（全部主名；实际 ${registered.length}）`)
+      t.eq(registered.length, 20, `共 20 个工具（全部主名；实际 ${registered.length}）`)
         t.eq(plugin.factories.length, 1, '技能 provider 注册了 1 次')
         t.eq(typeof plugin.factories[0], 'function', 'registerProvider 收到的是**工厂函数**（宿主契约）')
         t.eq(plugin.providers.length, 1, '工厂被调用后产出了 provider')
         const candidates = await plugin.providers[0].list()
-        t.eq(candidates.candidates.map((c) => c.name), ['worldbook'], 'bundle 自带技能被 provider 发现')
-        const definition = await plugin.providers[0].get(candidates.candidates[0])
+  t.eq(candidates.candidates.map((c) => c.name), ['author-intent-analysis', 'character-consistency-audit', 'constrained-worldbuilding', 'entity-term-disambiguation', 'game-balance-analysis', 'game-mechanic-audit', 'narrative-foreshadowing-audit', 'setting-evolution-audit', 'setting-gap-necessity-audit', 'trpg-playability-audit', 'world-timeline-audit', 'worldbook'], 'bundle 自带技能（含九项专家 Skill）被 provider 发现')
+  const definition = await plugin.providers[0].get(candidates.candidates.find((c) => c.name === 'worldbook'))
         t.eq(definition.invocation, { modelInvocable: true, userInvocable: true }, '技能 invocation 必填且形状正确（2.0 踩过这个坑）')
         t.ok(definition.content.includes('wb_read'), '技能正文非空且提到工具名')
         for (const [name, definition2] of plugin.tools) {
@@ -53,12 +53,12 @@ export const suite = {
 
         // skills 服务缺席时插件仍须激活（工具照旧），这是可选服务该有的降级
         const withoutSkills = await bootPlugin({ dataDir: ws.dataDir, withSkills: false })
-        t.eq(withoutSkills.tools.size, 19, 'skills 服务缺席时 19 个工具照样注册（可选服务降级）')
+        t.eq(withoutSkills.tools.size, 20, 'skills 服务缺席时 20 个工具照样注册（可选服务降级）')
         t.eq(withoutSkills.factories.length, 0, 'skills 缺席时不会尝试注册 provider')
 
         // 宿主提供 dataDir 服务（通过 inject 正常拿到）时也不炸
         const withService = await bootPlugin({ dataDir: ws.dataDir, withDataDirService: true })
-        t.eq(withService.tools.size, 19, 'ctx.dataDir 通过 inject 提供时也能正常激活')
+        t.eq(withService.tools.size, 20, 'ctx.dataDir 通过 inject 提供时也能正常激活')
       } finally {
         ws.cleanup()
       }
@@ -193,7 +193,7 @@ export const suite = {
         }, { cwd: ws.cwd, sessionId: ws.sessionId })
         t.eq(created.ok, true, '写入带 @ts 的条目')
 
-        const db = await import(new URL('../../src/store/index.mjs', import.meta.url).href)
+        const db = await import(new URL('../../src/infrastructure/sqlite/index.mjs', import.meta.url).href)
         void db
         const variant = await plugin.call('wb_write', {
           action: 'variant',
@@ -229,16 +229,16 @@ export const suite = {
         const outside = await plugin.call('wb_export_book', { format: 'html', outDir: '../外面' }, { cwd: ws.cwd, sessionId: ws.sessionId })
         t.eq(outside.code, 'INVALID_NAME', '禁止事项 16：outDir 必须在 成品/ 之内')
 
-        const okExport = await plugin.call('wb_export_book', { format: 'html', outDir: '大肥鱼工作室/成品' }, { cwd: ws.cwd, sessionId: ws.sessionId })
+        const okExport = await plugin.call('wb_export_book', { format: 'html', outDir: '大肥鱼工作室/未分组/成品' }, { cwd: ws.cwd, sessionId: ws.sessionId })
         t.eq(okExport.ok, true, '导出成功')
-        t.eq(okExport.data.path, '大肥鱼工作室/成品库/世界书.html', '回执只给路径')
+        t.eq(okExport.data.path, '大肥鱼工作室/未分组/成品/世界书.html', '回执只给路径')
         t.eq(okExport.data.entries, 1, '回条数')
         t.ok(!('html' in okExport.data), '回执里没有正文')
 
         const before = fs.statSync(path.join(ws.paths.results, '世界书.html'))
         const brokenPath = path.join(ws.paths.docs, fileName(CAT, '坏篇'))
         fs.writeFileSync(brokenPath, '这不是条目文档\n', 'utf8')
-        const blocked = await plugin.call('wb_export_book', { format: 'html', outDir: '大肥鱼工作室/成品' }, { cwd: ws.cwd, sessionId: ws.sessionId })
+        const blocked = await plugin.call('wb_export_book', { format: 'html', outDir: '大肥鱼工作室/未分组/成品' }, { cwd: ws.cwd, sessionId: ws.sessionId })
         t.eq(blocked.code, 'INVALID_CONTENT', '校验不过 → INVALID_CONTENT')
         const after = fs.statSync(path.join(ws.paths.results, '世界书.html'))
         t.eq(after.mtimeMs, before.mtimeMs, '校验不过时已有成品的 mtime 不动')
@@ -246,7 +246,7 @@ export const suite = {
 
         fs.unlinkSync(brokenPath)
         for (const format of ['json', 'markdown']) {
-          const result = await plugin.call('wb_export_book', { format, outDir: '大肥鱼工作室/成品' }, { cwd: ws.cwd, sessionId: ws.sessionId })
+          const result = await plugin.call('wb_export_book', { format, outDir: '大肥鱼工作室/未分组/成品' }, { cwd: ws.cwd, sessionId: ws.sessionId })
           t.eq(result.ok, true, `导出 ${format} 成功`)
         }
         const mindmap = await plugin.call('wb_export_mindmap', { format: 'html' }, { cwd: ws.cwd, sessionId: ws.sessionId })

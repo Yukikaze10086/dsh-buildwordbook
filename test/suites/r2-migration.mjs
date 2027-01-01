@@ -89,7 +89,7 @@ function makeLegacyWorkspace(root, { unresolvableRevisions = 0 } = {}) {
   return { docs, dbFile }
 }
 
-import { SCHEMA_VERSION } from '../../src/store/schema.mjs'
+import { SCHEMA_VERSION } from '../../src/infrastructure/sqlite/index.mjs'
 
 export const suite = {
   name: 'r2/验收44-迁移脚本',

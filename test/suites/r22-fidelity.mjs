@@ -16,7 +16,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..', '..')
 const load = (rel) => import(pathToFileURL(path.join(ROOT, rel)).href)
 
-const SOURCE = '大肥鱼仓库/投递/体感.txt'
+const SOURCE = '大肥鱼仓库/未分组/投递/体感.txt'
 const SOURCE_TEXT = [
   '体感记录（用户原话）',
   '',
@@ -34,16 +34,23 @@ export const suite = {
     const ws = await makeWorkspace({ name: 'fidelity' })
     try {
       // 来源要落在仓库收件目录里（与真实工作区一致），不是设定条目目录
-      const inbox = path.join(ws.cwd, '大肥鱼仓库', '投递')
+      const inbox = path.join(ws.cwd, '大肥鱼仓库', '未分组', '投递')
       fs.mkdirSync(inbox, { recursive: true })
       fs.writeFileSync(path.join(inbox, '体感.txt'), SOURCE_TEXT, 'utf8')
-      const { createContext } = await load('src/core/context.mjs')
-      const { commitEntry } = await load('src/core/write.mjs')
-      const { checkFidelity, extractPoints, omissionNote } = await load('src/core/fidelity.mjs')
-      const { sourceText, resolveSource } = await load('src/core/sources.mjs')
-      const { twoPhaseMode } = await load('src/core/two-phase.mjs')
+      const { createContext } = await load('src/application/workspace/index.mjs')
+      const { commitEntry } = await load('src/application/entries/index.mjs')
+      const { checkFidelity, extractPoints, omissionNote } = await load('src/application/sources/index.mjs')
+      const { sourceText, resolveSource } = await load('src/application/sources/index.mjs')
+      const { twoPhaseMode } = await load('src/application/sources/index.mjs')
 
       const ctx = createContext({ cwd: ws.cwd, config: { ...ws.config, twoPhase: 'off' }, subject: ws.subject, mode: 'rw' })
+      // 来源正文只允许读已确认来源（T01）：为这个夹具确认来源。
+      fs.mkdirSync(ctx.paths.logs, { recursive: true })
+      fs.writeFileSync(
+        path.join(ctx.paths.logs, '来源清单.json'),
+        JSON.stringify({ version: 1, sources: [{ path: SOURCE, role: 'user-material', group: String(ctx.groupId), kind: 'file' }] }, null, 2),
+        'utf8',
+      )
 
       // ① 信息点抽取：数值带单位、引号术语、感官词
       const points = extractPoints(SOURCE_TEXT)
@@ -83,7 +90,7 @@ export const suite = {
 
       // ③' 强制档：大面积删减 + 不申报 = 拒写（"杜绝"就落在这一条）
       const strict = createContext({ cwd: ws.cwd, config: { ...ws.config, twoPhase: 'enforce' }, subject: ws.subject, mode: 'rw' })
-      const { draftWrite } = await load('src/core/drafts.mjs')
+      const { draftWrite } = await load('src/application/sources/index.mjs')
       draftWrite(strict, { name: '拆解-体感', text: `来源：${SOURCE}\n\n- #1-4 温度 38 度、快感、紧致、麻木。\n` })
       let loss = null
       try {
@@ -116,9 +123,9 @@ export const suite = {
         reason: '测试：局部改申报',
       })
       t.ok(Boolean(secWrite?.sid), 'anchor:未收录 应能局部写')
-      const { exportWorldbook } = await load('src/core/export.mjs')
-      const exp = exportWorldbook(strict, { format: 'html', outDir: '大肥鱼工作室/成品' })
-      const html = fs.readFileSync(path.join(ws.cwd, exp.path ?? exp.data?.path ?? '大肥鱼工作室/成品库/世界书.html'), 'utf8')
+      const { exportWorldbook } = await load('src/application/export/index.mjs')
+      const exp = exportWorldbook(strict, { format: 'html', outDir: '大肥鱼工作室/未分组/成品' })
+      const html = fs.readFileSync(path.join(ws.cwd, exp.path ?? exp.data?.path ?? '大肥鱼工作室/未分组/成品/世界书.html'), 'utf8')
       t.includes(html, '未收录', '成品里必须看得到删减申报（否则等于没申报）')
 
       // ④ 读来源正文（行号以工具为准）
@@ -138,7 +145,7 @@ export const suite = {
 
       // ⑥ 感官词表外置（2026-12-01）：默认表不变，但可以被配置覆盖；配坏了退回默认
       // extractPoints 在文件头已经取过，这里只补词表相关的新出口
-      const { DEFAULT_SENSORY_LEXICON, sensoryLexiconOf } = await load('src/core/fidelity.mjs')
+      const { DEFAULT_SENSORY_LEXICON, sensoryLexiconOf } = await load('src/application/sources/index.mjs')
       t.ok(DEFAULT_SENSORY_LEXICON.includes('灼热'), '默认词表里仍有「灼热」（行为不变）')
       t.eq(sensoryLexiconOf(bare), DEFAULT_SENSORY_LEXICON, '没配时取默认表')
 
@@ -166,4 +173,3 @@ export const suite = {
     }
   },
 }
-

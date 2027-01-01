@@ -12,11 +12,11 @@ import { bootPlugin } from '../support/plugin.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const load = (rel) => import(new URL(rel, new URL('../../', import.meta.url)).href)
 
-const { handlePanelRequest } = await load('src/server/index.mjs')
-const { phaseOf, REAL_PHASES } = await load('src/server/index.mjs')
-const { createContext } = await load('src/core/context.mjs')
-const { openStoreCached, closeAllStores } = await load('src/store/index.mjs')
-const dao = await load('src/store/dao.mjs')
+const { handlePanelRequest } = await load('src/interface/panel/index.mjs')
+const { phaseOf, REAL_PHASES } = await load('src/interface/panel/index.mjs')
+const { createContext } = await load('src/application/workspace/index.mjs')
+const { openStoreCached, closeAllStores } = await load('src/infrastructure/sqlite/index.mjs')
+const dao = await load('src/infrastructure/sqlite/index.mjs')
 
 function configFor(ws) {
   return { repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', title: '世界观设定书', dataDir: ws.dataDir, packageDir: ROOT, version: '2.1.0' }
@@ -33,7 +33,7 @@ export const suite = {
       const ws = await makeWorkspace({ name: 'phase' })
       try {
         const config = configFor(ws)
-        const post = (body) => handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId: ws.sessionId, ...body }, config })
+        const post = (body) => handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId: ws.sessionId, ...body }, config, sessions: ws.sessions })
         const context = createContext({ cwd: ws.cwd, mode: 'rw' })
 
         t.eq(REAL_PHASES.length, 4, 'W-16 只有 4 个真实阶段')
@@ -79,7 +79,7 @@ export const suite = {
       const ws = await makeWorkspace({ name: 'cross-group' })
       try {
         const config = configFor(ws)
-        const post = (body) => handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId: ws.sessionId, ...body }, config })
+        const post = (body) => handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId: ws.sessionId, ...body }, config, sessions: ws.sessions })
 
         const made = await post({ action: 'groups', create: '第二组' })
         const gid = made.body.data?.created?.gid ?? made.body.data?.created?.gid
@@ -87,15 +87,51 @@ export const suite = {
         await post({ action: 'groups', bind: gid })
 
         // 页面选了一个不存在的组：必须报错，而不是安静地给 00 的世界书
-        const wrong = await handlePanelRequest({ method: 'GET', body: { cwd: ws.cwd, sessionId: ws.sessionId, group: '99' }, config })
+        const wrong = await handlePanelRequest({ method: 'GET', body: { cwd: ws.cwd, sessionId: ws.sessionId, group: '99' }, config, sessions: ws.sessions })
         t.eq(wrong.body.ok, false, 'W-17 不存在的组 → 快照报错')
         t.ok(['GROUP_FORBIDDEN', 'NOT_FOUND', 'GROUP_REQUIRED'].includes(wrong.body.code), 'W-17 给的是明确错误码（不是空数据）')
         t.eq(wrong.status === 403 || wrong.status === 200, true, 'W-17 状态码是 403/200 之一（有明确回执）')
 
         // 正常绑定的组仍然能看
-        const okGet = await handlePanelRequest({ method: 'GET', body: { cwd: ws.cwd, sessionId: ws.sessionId, group: gid }, config })
+        const okGet = await handlePanelRequest({ method: 'GET', body: { cwd: ws.cwd, sessionId: ws.sessionId, group: gid }, config, sessions: ws.sessions })
         t.eq(okGet.body.ok, true, 'W-17 自己的组照常能看')
         t.eq(okGet.body.products?.cwd, ws.cwd, 'W-17 快照带工作区')
+      } finally {
+        closeAllStores()
+        ws.cleanup()
+      }
+    }
+
+    /* ── W-17b：面板自动对齐当前组（2026-12-17） ───────────
+     * 手动「绑定组」控件已删除；新会话第一次打开面板/检查工作区时，
+     * 应由 Host 自动对齐到当前工作区里有内容的活跃组，而不是 GROUP_REQUIRED。 */
+    {
+      const ws = await makeWorkspace({ name: 'auto-align' })
+      try {
+        const config = configFor(ws)
+        const autoSessions = { async get(id) { return id === ws.sessionId || id === 'session-auto-align-new' ? { header: { id, cwd: ws.cwd } } : null } }
+        const post = (body, sessionId = ws.sessionId) => handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId, ...body }, config, sessions: autoSessions })
+        const made = await post({ action: 'groups', create: '活跃组' })
+        const gid = made.body.data?.created?.gid
+        t.ok(gid && gid !== '00', 'W-17b 建了第二个组')
+        await post({ action: 'groups', bind: gid })
+        const written = await post({
+          action: 'write',
+          mode: 'create',
+          target: { category: 'species', name: '活跃条目' },
+          markdown: docText({ title: '活跃条目' }),
+          reason: 'W-17b 夹具',
+        })
+        t.eq(written.body.ok, true, 'W-17b 活跃组里写入条目')
+        const fresh = await handlePanelRequest({
+          method: 'POST',
+          body: { cwd: ws.cwd, sessionId: 'session-auto-align-new', action: 'status', init: true },
+          config,
+          sessions: autoSessions,
+        })
+        t.eq(fresh.body.ok, true, 'W-17b 未绑定会话点检查工作区成功（自动对齐，不再 GROUP_REQUIRED）')
+        t.eq(fresh.body.data?.group?.gid, gid, 'W-17b 自动对齐到有内容的活跃组')
+        t.eq(fresh.body.result?.group?.gid, gid, 'W-17b status.result 也给出对齐后的组')
       } finally {
         closeAllStores()
         ws.cleanup()
@@ -107,7 +143,7 @@ export const suite = {
       const ws = await makeWorkspace({ name: 'archive-group' })
       try {
         const config = configFor(ws)
-        const post = (body) => handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId: ws.sessionId, ...body }, config })
+        const post = (body) => handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId: ws.sessionId, ...body }, config, sessions: ws.sessions })
         const plugin = await bootPlugin({ dataDir: ws.dataDir })
 
         const made = await post({ action: 'groups', create: '待删组' })
@@ -131,16 +167,17 @@ export const suite = {
         t.eq(archived.body.data.groups.some((row) => row.gid === gid), false, 'W-18 status.groups 不再列出它')
         t.eq(archived.body.data.archivedGroups.some((row) => row.gid === gid && row.archived === true), true, 'W-18 归档组带 archived 标记（可审计）')
 
-        const db = openStoreCached({ file: ws.paths.store })
+        const groupStore = path.join(ws.cwd, '大肥鱼工作室', '待删组', '设定.db')
+        const db = openStoreCached({ file: groupStore })
         const rows = dao.listEntries(db, { groupId: gid, includeDeleted: true })
         t.ok(rows.length > 0 && rows.every((row) => row.deleted_at), 'W-18 组内条目软删（deleted_at 非空）')
         t.eq(rows.every((row) => row.file && !String(row.file).includes('..')), true, 'W-18 条目记录还在（可恢复）')
 
         // 客户端入口（静态守门）：按钮 + 二次确认 + 默认组禁用
         const client = fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8')
-        t.includes(client, "'删除组'", 'W-18 面板上有「删除组」按钮')
-        t.includes(client, 'const archiveGroup = async (gid) =>', 'W-18 有 archiveGroup 的接线')
-        t.includes(client, '回收站/', 'W-18 二次确认里说清"软删可恢复"')
+    t.includes(client, "'释放此组'", 'W-18 待确认清单里有「释放此组」按钮')
+    t.includes(client, 'const releaseGroupAction = async (gid) =>', 'W-18 有 releaseGroupAction 的接线')
+    t.includes(client, 'ZIP 备份与重建清单', 'W-18 二次确认里说清"工作室产物保留并 ZIP 备份"')
         t.includes(client, "target === '00'", 'W-18 默认组 00 在客户端也被拦住')
       } finally {
         closeAllStores()
@@ -152,7 +189,7 @@ export const suite = {
       const ws = await makeWorkspace({ name: 'layout-ready' })
       try {
         const config = configFor(ws)
-        const post = (body) => handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId: ws.sessionId, ...body }, config })
+        const post = (body) => handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId: ws.sessionId, ...body }, config, sessions: ws.sessions })
         const ready = await post({ action: 'status', init: true })
         t.eq(ready.body.ok, true, 'check_workspace 走通')
         t.eq(ready.body.result.ready, true, '目录齐备时 ready=true')
@@ -181,7 +218,7 @@ export const suite = {
       const ws = await makeWorkspace({ name: 'panel-revisions' })
       try {
         const config = configFor(ws)
-        const post = (body) => handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId: ws.sessionId, ...body }, config })
+        const post = (body) => handlePanelRequest({ method: 'POST', body: { cwd: ws.cwd, sessionId: ws.sessionId, ...body }, config, sessions: ws.sessions })
         const plugin = await bootPlugin({ dataDir: ws.dataDir })
         const created = await plugin.call('wb_write', {
           action: 'create',
@@ -206,7 +243,7 @@ export const suite = {
         t.ok((revs.body.data?.revisions ?? []).every((item) => item.rev && item.at), 'W-08 每条带 rev / at')
 
         // 只读动作：GET 也允许（面板 3 秒心跳与首屏都是 GET）
-        const viaGet = await handlePanelRequest({ method: 'GET', body: { cwd: ws.cwd, sessionId: ws.sessionId, action: 'revisions', fileName: created.data.sid }, config })
+        const viaGet = await handlePanelRequest({ method: 'GET', body: { cwd: ws.cwd, sessionId: ws.sessionId, action: 'revisions', fileName: created.data.sid }, config, sessions: ws.sessions })
         t.eq(viaGet.body.ok, true, 'W-08 revisions 在 GET 通道也可用（只读）')
         t.eq(viaGet.body.data?.readonly, true, 'W-08 GET 通道明确标 readonly（不会出现写口）')
 

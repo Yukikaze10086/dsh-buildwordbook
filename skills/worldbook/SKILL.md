@@ -4,7 +4,7 @@ description: 用 buildwordbook 维护世界观设定书：条目文档是唯一�
 whenToUse: 用户要把对话/资料整理成世界观设定（人物、种族、地理、势力、器物、历史），或要读、改、删、导出已有设定条目时。
 ---
 
-# 世界书助手 · 使用说明（给 agent）
+# 世界全书助手 · 使用说明（给 agent）
 
 一句话：**`设定/` 里的纯文本条目是唯一真相**，索引只是“哪个文件、第几行”的目录；
 你只写条目文档，成品（HTML / JSON / 导图 / 图谱 / 时间线）全部由工具派生，**不要自己拼 HTML**。
@@ -20,7 +20,7 @@ wb_list{}                                    # 已有条目（避免重复造）
 ```
 
 - 没有 `来源清单.json`（`pipeline.hasManifest=false`）→ **停下**，请用户在面板「载入」里生成清单并提交确认；
-- `group` 与任务书不一致 → **停下**，请用户在面板选组（工具改不了绑定）；
+- `group` 与任务书不一致 → **停下**，请用户刷新面板自动对齐，或在「② 执行」选目标组后重新生成任务书（工具改不了绑定）；
 - 能力关着（`FEATURE_DISABLED`）→ 告诉用户开，不要改 `features.json` 绕过。
 
 ## 〇之一、工具分四类（先认清自己在做哪一类事）
@@ -28,7 +28,7 @@ wb_list{}                                    # 已有条目（避免重复造）
 | 类 | 工具 | 什么时候用 |
 |---|---|---|
 | **认知与探索** | `wb_list` `wb_search` `wb_read` `wb_brief` `wb_lineage` `wb_sources` | 先看清有什么、这一章该注入什么、改过几版、来源在哪 |
-| **创作** | `wb_draft_write` `wb_draft_read` `wb_write`（create/update/section/append/variant） | 写草稿、写终稿——只写 txt 内容 |
+| **创作** | `wb_ticket` `wb_draft_write` `wb_draft_read` `wb_write`（create/update/section/append/variant） | 先领意图票；写草稿、写终稿——只写 txt 内容 |
 | **维护** | `wb_move` `wb_delete` `wb_restore` `wb_groups` `wb_graph_link` | 改名换分类/搬组/合并/删除/恢复/开卷/连边——动的是库结构 |
 | **输出与体检** | `wb_export_book` `wb_export_mindmap` `wb_export_graph` `wb_status` `wb_validate` | 派生文件；导出前体检 |
 
@@ -129,15 +129,23 @@ AI 补充：
 **只有两种才拒收**：① 明确针对不满 16 周岁未成年人的极端性行为；② 通篇只有过程、无任何可复用设定信息。
 省略过程要在 `未收录：…` 里申报。完整条文见 `docs/写作规则.md` §3.2（规范分四部分：文档格式 / 写作规则 / 题材细分 / 终止条件）。
 
-## 四、写
-
+## 四、写（先领票，再生成正文）
+**默认 `strictTickets=true`：写工具都必须带 `ticketId`。**
 ```
-wb_write{action:"create", target:{category:"species", name:"天使", subPath:["种族"]},
+wb_ticket{action:"claim", targets:[{sid 或 name+category, op, fields, baseRev, summary}]}
+# granted → ticketId；queued → 停：不生成正文、不重试写
+wb_write{action:"update", sid, baseRev:7, markdown:"…", reason:"…", ticketId:"t-…"}
+```
+- `claim` 只带意图（不能带 markdown/text）；草稿用 `targets:[{kind:"draft",name,op,summary}]`。
+- 续票仅一次且带 `progress`；`release` 退票、`adjust` 改意图、`status` 查看持票/排队。
+- 清单变化返回 `BASELINE_STALE`：重读清单并重新 claim；等待时不要用旧正文重试。
+- 快速模式（light）不调用 `wb_*` 写工具，按任务书原生写到隔离的 `快速产物/`。
+```wb_write{action:"create", ticketId:"t-…", target:{category:"species", name:"天使", subPath:["种族"]},
          markdown:"# 天使\n简介：…", reason:"从稿子 12-20 行提炼"}
-wb_write{action:"update", sid, baseRev:7, markdown:"…", reason:"补上换羽假"}
-wb_write{action:"section", sid, baseRev:7, anchor:"详情", markdown:"新的一整段", reason:"重写详情"}
-wb_write{action:"append", sid, baseRev:7, markdown:"这一段（≤2000 字）", anchor:"生理结构", reason:"补一句"}
-wb_write{action:"update", sid, baseRev:7, markdown:"…", alias:["炽天使","Seraph"], reason:"记两个叫法"}
+wb_write{action:"update", sid, baseRev:7, markdown:"…", reason:"补上换羽假", ticketId:"t-…"}
+wb_write{action:"section", sid, baseRev:7, anchor:"详情", markdown:"新的一整段", reason:"重写详情", ticketId:"t-…"}
+wb_write{action:"append", sid, baseRev:7, markdown:"这一段（≤2000 字）", anchor:"生理结构", reason:"补一句", ticketId:"t-…"}
+wb_write{action:"update", sid, baseRev:7, markdown:"…", alias:["炽天使","Seraph"], reason:"记两个叫法", ticketId:"t-…"}
 ```
 
 - `reason` 必填且要写人话（“更新”这种等于没说）。
@@ -276,7 +284,7 @@ wb_sources{action:"check", path:"<绝对路径>", key:"<data.unlock.key>"}   # �
 | `NEEDS_KEY` | 这次是绕过传参直接读本地文件：改走结构化入口；连错 2 次会发钥匙（见 §十一） |
 | `LOCKED` | 另一个会话在写：等 TTL（30 秒）后重试 |
 | `DUPLICATE_NAME` | 同组同分类同名已存在：改用 `action:"update"` 或换名字 |
-| `GROUP_REQUIRED` / `GROUP_FORBIDDEN` | 本会话没绑组 / 绑的是别的组：让用户在面板里选组 |
+| `GROUP_REQUIRED` / `GROUP_FORBIDDEN` | 本会话没绑组 / 绑的是别的组：让用户刷新面板自动对齐，或选目标组重新生成任务书 |
 | `FEATURE_DISABLED` | 该能力关闭：让用户在面板打开（或改 `features.json`），不要绕过 |
 | `TOO_LARGE` | 分片：`wb_write{action:"append"}`（≤2000 字）或拆多次 |
 | `UNPARSABLE_TXT` | 盘上 txt 结构坏了：修首行/字段，插件不覆盖坏文件 |
@@ -287,5 +295,5 @@ wb_sources{action:"check", path:"<绝对路径>", key:"<data.unlock.key>"}   # �
 - 不要把索引当正文来源：正文永远从 txt 现读。
 - 不要手写 `mentions` 边，不要在组之间建边。
 - 不要指望工具替你判断“这条设定对不对”——它只保证结构、来源与可追溯。
-- **面板唤不醒你，你也点不了面板**：需要人做的那一步（提交确认、选组、刷新），明确告诉他点哪里。
+- **面板能发话，但点不了面板**：2.2.0 起用户点「委托并运行任务」后，面板可以以 `worldbook` 身份向当前会话发言一次（`source.kind='worldbook'`，带 `runId`；不是用户气泡、也不构成用户授权）；只有 `source.kind='user'` 才是用户本人输入。需要人做的那一步（提交确认、选组、刷新），明确告诉他点哪里。
 - 删除 / 合并 / 归档 / 迁移这类不可轻易回退的操作：**先问主人**；软删也要问。

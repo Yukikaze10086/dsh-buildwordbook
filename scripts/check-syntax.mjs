@@ -27,8 +27,9 @@ function walk(dir, out = []) {
 
 /** 语法检查覆盖哪些文件（sync-doc-numbers 复用同一份 walk，别再抄一遍）。 */
 export function syntaxFiles() {
+  const clientPartsDir = path.join(ROOT, 'src', 'interface', 'client') + path.sep
   return [
-    ...walk(path.join(ROOT, 'src')),
+    ...walk(path.join(ROOT, 'src')).filter((file) => !file.startsWith(clientPartsDir)),
     path.join(ROOT, 'index.js'),
     path.join(ROOT, 'client.js'),
     ...walk(path.join(ROOT, 'scripts')),

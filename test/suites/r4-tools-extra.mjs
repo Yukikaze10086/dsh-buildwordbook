@@ -19,8 +19,8 @@ export const suite = {
       try {
         const plugin = await bootPlugin({ dataDir: ws.dataDir })
         const names = plugin.order.slice().sort()
-        // 2026-11-30：19 个主名，无别名
-        t.eq(names.length, 19, `19 个 wb_* 工具（全部主名；实际 ${names.length}）`)
+        // 2026-11-30：20 个主名，无别名
+        t.eq(names.length, 20, `20 个 wb_* 工具（全部主名；实际 ${names.length}）`)
         for (const added of ['wb_list', 'wb_lineage', 'wb_draft_write', 'wb_draft_read', 'wb_move', 'wb_graph_link', 'wb_export_book', 'wb_export_mindmap', 'wb_export_graph', 'wb_status']) {
           t.includes(names, added, `${added} 已注册`)
         }
@@ -82,7 +82,7 @@ export const suite = {
         t.eq(created.ok, true, '建组成功')
         const gid = created.data.created?.gid
         t.ok(gid && gid !== '00', `新组 gid 正常（${gid}）`)
-        t.ok(fs.existsSync(path.join(ws.cwd, '大肥鱼工作室', '创作台', '设定条目')), '组目录骨架已建（设定条目）')
+        t.ok(fs.existsSync(path.join(ws.cwd, '大肥鱼工作室', '未分组', '设定')), '组目录骨架已建（设定条目）')
 
         const listed = await plugin.call('wb_groups', { action: 'list' }, at)
         t.ok(listed.data.groups.some((g) => g.gid === gid && g.name === '第二卷'), '新组能被列出')
@@ -119,7 +119,7 @@ export const suite = {
         t.eq(empty.data.total, 0, '没有来源时 total=0')
         t.includes(empty.data.hint ?? '', '生成清单', '没有来源时指路到面板')
 
-        const checkMissing = await plugin.call('wb_sources', { action: 'check', path: '大肥鱼仓库/投递/不存在.txt' }, at)
+        const checkMissing = await plugin.call('wb_sources', { action: 'check', path: '大肥鱼仓库/未分组/投递/不存在.txt' }, at)
         t.eq(checkMissing.ok, true, 'check 不报错')
         t.eq(checkMissing.data.found, false, '没确认过的路径 found=false')
 
@@ -134,7 +134,7 @@ export const suite = {
       const ws = await makeWorkspace({ name: 'tools-catalog' })
       try {
         const plugin = await bootPlugin({ dataDir: ws.dataDir })
-        const catalogMod = await import('../../src/tool-catalog.mjs')
+        const catalogMod = await import('../../src/kernel/contracts/index.mjs')
         const { CATEGORIES: cats, TOOL_CATALOG: catalog, catalogByCategory, PANEL_TOOL, ALIASES } = catalogMod
 
         t.eq(cats.map((c) => c.id), ['read', 'write', 'maintain', 'generate'], '四类顺序：读 → 写 → 维护 → 生成')
@@ -142,19 +142,19 @@ export const suite = {
 
         const registered = plugin.order.slice().sort()
         const primary = catalog.map((entry) => entry.tool)
-        t.eq(primary.length, 19, `主名工具 19 个（实际 ${primary.length}）`)
+        t.eq(primary.length, 20, `主名工具 20 个（实际 ${primary.length}）`)
         for (const name of primary) t.includes(registered, name, `主名已注册：${name}`)
-        t.eq(registered.length, 19, `共 19 个（全部主名；实际 ${registered.length}）`)
+        t.eq(registered.length, 20, `共 20 个（全部主名；实际 ${registered.length}）`)
 
         // 分组计数：读 5 / 写 3 / 维护 5 / 生成 5
         const grouped = catalogByCategory()
-        t.eq(grouped.map((g) => g.tools.length), [6, 3, 5, 5], '四类数量：读 6 / 写 3 / 维护 5 / 生成 5')
+        t.eq(grouped.map((g) => g.tools.length), [6, 4, 5, 5], '四类数量：读 6 / 写 4 / 维护 5 / 生成 5')
 
         // 归类硬标准：wb_write 只写内容（含 append），结构操作在 wb_move
         const writeEntry = catalog.find((entry) => entry.tool === 'wb_write')
         const moveEntry = catalog.find((entry) => entry.tool === 'wb_move')
         t.eq(writeEntry.category, 'write', 'wb_write 归"创作"')
-        t.eq(writeEntry.actions, ['create', 'update', 'section', 'append', 'variant'], '写的动作：create/update/section/append/variant')
+      t.eq(writeEntry.actions, ['create', 'update', 'section', 'append', 'variant', 'write-set'], '写的动作：create/update/section/append/variant/write-set')
         t.eq(moveEntry.category, 'maintain', 'wb_move 归"维护"')
         t.eq(moveEntry.actions, ['move', 'move-batch', 'merge', 'alias'], '维护的动作：move/move-batch/merge/alias（删别名）')
         t.eq(writeEntry.actions.filter((a) => moveEntry.actions.includes(a)), [], '两类 action 不重叠（写不碰结构）')
@@ -174,7 +174,7 @@ export const suite = {
         // 面板 → 工具映射：只许指向真实主名，且**每条都必须真被 server 读过**
         // （2026-11-27 删了 5 条零消费端的映射：status/move/restore/revisions/sources。
         //  它们让"面板走工具"这句话看起来成立，实际那几个动作走的是面板自写分支。）
-        const apiSrc = fs.readFileSync(new URL('../../src/server/index.mjs', import.meta.url), 'utf8')
+        const apiSrc = fs.readFileSync(new URL('../../src/interface/panel/panel.mjs', import.meta.url), 'utf8')
         const panelKeys = Object.keys(PANEL_TOOL)
         t.ok(panelKeys.length >= 8, `面板→工具映射 ${panelKeys.length} 条`)
         for (const key of panelKeys) {
@@ -192,14 +192,14 @@ export const suite = {
         }
 
         // 面板 catalog 动作回同一份表
-        const { handlePanelRequest } = await import('../../src/server/index.mjs')
+        const { handlePanelRequest } = await import('../../src/interface/panel/index.mjs')
         const config = { repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', dataDir: ws.dataDir }
-        const res = await handlePanelRequest({ method: 'POST', body: { action: 'catalog', cwd: ws.cwd, sessionId: ws.sessionId }, config })
+        const res = await handlePanelRequest({ method: 'POST', body: { action: 'catalog', cwd: ws.cwd, sessionId: ws.sessionId }, config, sessions: ws.sessions })
         const data = res.body.result ?? res.body.data ?? {}
         t.eq(res.body.ok, true, '面板 catalog 动作可用')
-        t.eq(data.categories?.map((g) => g.tools.length), [6, 3, 5, 5], '面板拿到的分组与分类表一致')
+        t.eq(data.categories?.map((g) => g.tools.length), [6, 4, 5, 5], '面板拿到的分组与分类表一致')
         t.eq(Object.keys(data.panelTool ?? {}).length, panelKeys.length, '面板拿到的工具映射与表一致')
-        t.eq(data.tools?.length, 19, '面板拿到的工具清单是 19 个主名')
+        t.eq(data.tools?.length, 20, '面板拿到的工具清单是 20 个主名')
       } finally {
         ws.cleanup()
       }
@@ -212,9 +212,9 @@ export const suite = {
       const ws = await makeWorkspace({ name: 'tools-brief' })
       try {
         // wb_graph_link 走能力开关 graph（默认关）：不打开就建不了边，也就测不到"关系行"
-        const logs = path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志')
+        const logs = path.join(ws.cwd, '大肥鱼工作室', '未分组', '工作区')
         fs.mkdirSync(logs, { recursive: true })
-        fs.writeFileSync(path.join(logs, 'features.json'), JSON.stringify({ read: true, write: true, graph: true }), 'utf8')
+        fs.writeFileSync(ws.paths.features, JSON.stringify({ read: true, write: true, graph: true }), 'utf8')
         const plugin = await bootPlugin({ dataDir: ws.dataDir })
         const at = { cwd: ws.cwd, sessionId: ws.sessionId }
         const a = await plugin.call('wb_write', { action: 'create', target: { category: 'species', name: '李四' }, markdown: docText({ title: '李四', detail: '张三唯一的徒弟，正在寻找治伤灵药。' }), reason: '建' }, at)
@@ -230,6 +230,15 @@ export const suite = {
         t.match(brief.data.text, /\[00-01-\d+-[A-Z0-9]{6}\]/, '每行带可回收的 UID（displayId）')
         t.ok(brief.data.tokens > 0 && brief.data.tokens <= brief.data.budgetTokens, `token 在预算内（${brief.data.tokens}/${brief.data.budgetTokens}）`)
         t.eq(Array.isArray(brief.data.rules) && brief.data.rules.length >= 2, true, '回执带"细节必须 wb_read"的强制规则')
+        t.eq(brief.data.search?.mode, 'hybrid', 'MOD-02 wb_brief 使用混合检索（字面/中文 n-gram/别名/图谱邻接）')
+        t.eq(brief.data.search?.explainable, true, 'MOD-02 检索分数可解释')
+        t.ok(brief.data.nodes.every((n) => typeof n.score === 'number' && n.reasons && typeof n.reasons.graphNeighbor === 'number'), 'MOD-02 每个节点带分数与 reasons')
+        const lisiNode = brief.data.nodes.find((n) => n.name === '李四')
+        t.ok((lisiNode?.reasons?.literalName ?? 0) >= 1, 'MOD-02 场景字面命中名称被计分')
+        t.ok(Boolean(lisiNode?.file) && lisiNode?.rev !== null && lisiNode?.rev !== undefined, 'MOD-02 节点带来源锚点（file / rev）')
+        t.ok(brief.data.rules.some((line) => String(line).includes('AI 不得自行补设定')), 'MOD-02 规则明确 AI 不补设定')
+        const neighborNode = brief.data.nodes.find((n) => n.name === '张三')
+        t.ok((neighborNode?.reasons?.graphNeighbor ?? 0) >= 2, 'MOD-02 图谱邻接为邻居加分并可解释')
 
         // ② depth=0 → 只给点名的，不带邻居
         const seedOnly = await plugin.call('wb_brief', { names: ['李四'], depth: 0 }, at)
@@ -257,9 +266,9 @@ export const suite = {
       try {
         const plugin = await bootPlugin({ dataDir: ws.dataDir })
         const at = { cwd: ws.cwd, sessionId: ws.sessionId }
-        const { handlePanelRequest } = await import('../../src/server/index.mjs')
+        const { handlePanelRequest } = await import('../../src/interface/panel/index.mjs')
         const config = { repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', dataDir: ws.dataDir }
-        const panel = (body) => handlePanelRequest({ method: 'POST', body: { ...body, cwd: ws.cwd, sessionId: ws.sessionId }, config })
+        const panel = (body) => handlePanelRequest({ method: 'POST', body: { ...body, cwd: ws.cwd, sessionId: ws.sessionId }, config, sessions: ws.sessions })
 
         // 先建一条（工具侧）
         const created = await plugin.call('wb_write', { action: 'create', target: { category: 'species', name: '等价民' }, markdown: docText({ title: '等价民', detail: '用来比对。' }), reason: '建一条' }, at)
@@ -275,7 +284,7 @@ export const suite = {
         t.eq(panelReadData.rev ?? panelReadData.provenance?.rev, toolRead.data.rev ?? toolRead.data.provenance?.rev, '面板与工具拿到同一个 rev')
 
         /* ② 导出（旧名别名已摘除，只测主名） */
-        const byNew = await plugin.call('wb_export_book', { format: 'json', outDir: '大肥鱼工作室/成品' }, at)
+        const byNew = await plugin.call('wb_export_book', { format: 'json', outDir: '大肥鱼工作室/未分组/成品' }, at)
         t.eq(byNew.ok, true, 'wb_export_book 可用')
 
         /* ④ 归类硬标准：wb_write 不再接受 move（库操作归维护） */
@@ -333,11 +342,11 @@ export const suite = {
          * `wb_validate` 走能力开关 validate（默认关）：先把开关打开，
          * 否则测的是 FEATURE_DISABLED，而不是"候选正文预检"。
          */
-        const logsDir = path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志')
+        const logsDir = path.join(ws.cwd, '大肥鱼工作室', '未分组', '工作区')
         fs.mkdirSync(logsDir, { recursive: true })
-        fs.writeFileSync(path.join(logsDir, 'features.json'), JSON.stringify({ validate: true }), 'utf8')
+        fs.writeFileSync(ws.paths.features, JSON.stringify({ validate: true }), 'utf8')
 
-        const docsDir = path.join(ws.cwd, '大肥鱼工作室', '创作台', '设定条目')
+        const docsDir = path.join(ws.cwd, '大肥鱼工作室', '未分组', '设定')
         const countFiles = () => (fs.existsSync(docsDir) ? fs.readdirSync(docsDir, { recursive: true }).filter((n) => String(n).endsWith('.txt')).length : 0)
         const beforeCount = countFiles()
 

@@ -32,15 +32,15 @@ export const suite = {
   async run(t) {
     const ws = await makeWorkspace({ name: 'two-phase' })
     try {
-      const { createContext } = await load('src/core/context.mjs')
-      const { commitEntry } = await load('src/core/write.mjs')
-      const { draftWrite, draftRead } = await load('src/core/drafts.mjs')
-      const { twoPhaseMode, extractSpans, twoPhaseStatus } = await load('src/core/two-phase.mjs')
+      const { createContext } = await load('src/application/workspace/index.mjs')
+      const { commitEntry } = await load('src/application/entries/index.mjs')
+      const { draftWrite, draftRead } = await load('src/application/sources/index.mjs')
+      const { twoPhaseMode, extractSpans, twoPhaseStatus } = await load('src/application/sources/index.mjs')
 
       const enforced = createContext({ cwd: ws.cwd, config: { ...ws.config, twoPhase: 'enforce' }, subject: ws.subject, mode: 'rw' })
       const warned = createContext({ cwd: ws.cwd, config: { ...ws.config, twoPhase: 'warn' }, subject: ws.subject, mode: 'rw' })
 
-      const SOURCE = '大肥鱼仓库/投递/天使.txt'
+      const SOURCE = '大肥鱼仓库/未分组/投递/天使.txt'
       const draftName = '拆解-天使'
 
       // ① 没有草稿 → 拒写
@@ -62,7 +62,7 @@ export const suite = {
       t.eq(blocked?.data?.missing?.[0]?.from, 1, '缺口应带起止行')
       // 拒写要"什么都不写"：盘上不该出现条目文件
       const fs = await import('node:fs')
-      const entriesDir = path.join(ws.cwd, '大肥鱼工作室', '创作台', '设定条目')
+      const entriesDir = path.join(ws.cwd, '大肥鱼工作室', '未分组', '设定')
       const after = fs.existsSync(entriesDir) ? fs.readdirSync(entriesDir).filter((f) => f.endsWith('.txt')) : []
       t.eq(after.length, 0, '拒写后不应留下条目文件')
 
@@ -116,7 +116,7 @@ export const suite = {
       const okWarn = commitEntry(warned, {
         action: 'create',
         target: { name: '精灵', category: 'species' },
-        markdown: entryDoc('精灵', ['大肥鱼仓库/投递/精灵.txt#1-20']),
+        markdown: entryDoc('精灵', ['大肥鱼仓库/未分组/投递/精灵.txt#1-20']),
         reason: '测试：warn 档',
       })
       t.ok(Boolean(okWarn?.sid), 'warn 档应照写')
@@ -138,20 +138,20 @@ export const suite = {
       t.eq(multi[2].path, SOURCE, '省略路径的段应继承上一段来源')
 
       // 解析器细节：整份来源不带行号时 from 必须是 null（历史上会被 Number(null) 变成 0）
-      const whole = extractSpans('用户原文：\n大肥鱼仓库/投递/整份.txt\n', { mode: 'entry' })
+      const whole = extractSpans('用户原文：\n大肥鱼仓库/未分组/投递/整份.txt\n', { mode: 'entry' })
       t.eq(whole.length, 1, '整份来源应解析出 1 段')
       t.eq(whole[0].from, null, '整份来源的 from 必须是 null')
 
       // 解析器细节：`标签：路径#行` 的标签不能吸进路径（真实草稿就这么写）
-      const labelled = extractSpans('用户原文：\n- 定义与三条要点：大肥鱼仓库/投递/设定.txt#43-48\n', { mode: 'entry' })
-      t.eq(labelled[0].path, '大肥鱼仓库/投递/设定.txt', '标签不应吸进路径')
+      const labelled = extractSpans('用户原文：\n- 定义与三条要点：大肥鱼仓库/未分组/投递/设定.txt#43-48\n', { mode: 'entry' })
+      t.eq(labelled[0].path, '大肥鱼仓库/未分组/投递/设定.txt', '标签不应吸进路径')
 
       // 解析器细节：标题里的行号（`## 片段 1（#21-28）`）要算进草稿覆盖
-      const headingRange = extractSpans('# 拆解\n\n来源：大肥鱼仓库/投递/设定.txt\n\n## 片段 1（#21-28）\n- 正文\n', { mode: 'draft' })
+      const headingRange = extractSpans('# 拆解\n\n来源：大肥鱼仓库/未分组/投递/设定.txt\n\n## 片段 1（#21-28）\n- 正文\n', { mode: 'draft' })
       t.ok(headingRange.some((span) => span.from === 21 && span.to === 28), '标题里的行号应被计入')
 
       // 空壳草稿（只写文件名、不写区间）不能给整份文件背书
-      const shell = extractSpans('来源：大肥鱼仓库/投递/设定.txt\n', { mode: 'draft' })
+      const shell = extractSpans('来源：大肥鱼仓库/未分组/投递/设定.txt\n', { mode: 'draft' })
       t.ok(shell.every((span) => span.from === null), '只写文件名的草稿不应产生带区间的覆盖')
 
       const st = twoPhaseStatus(enforced)

@@ -17,7 +17,7 @@ export const suite = {
   kind: 'new',
   batch: 'R31',
   async run(t) {
-    const { invokeTool } = await load('src/tools/impl.mjs')
+    const { invokeTool } = await load('src/interface/tools/index.mjs')
     const exec = (sid, cwd) => ({ agent: { session: { header: { id: sid, cwd } } } })
     const ws = await makeWorkspace({
       name: 'aliases',
@@ -110,7 +110,7 @@ export const suite = {
       t.eq(tooMany?.code, 'INVALID_CONTENT', '③ 超过 8 个别名要拒')
 
       /* ④ 台账记 alias，并带 session_id */
-      const dao = await load('src/store/dao.mjs')
+      const dao = await load('src/infrastructure/sqlite/index.mjs')
       const aliasRev = dao.listRevisions(ws.context.db, { groupId: '00', limit: 20 }).find((row) => row.action === 'alias')
       t.ok(Boolean(aliasRev), '④ 别名写入落台账（action=alias）')
       t.eq(aliasRev?.session_id, ws.sessionId, '④ 别名台账带 session_id')
@@ -184,8 +184,8 @@ export const suite = {
       t.ok(Boolean(own), '⑧ 正文里混用自己的别名 → 报 ALIAS_IN_BODY')
 
       /* ⑦ schema v5 → v6：老库打开时自动加 aliases 表，且版本写回 6 */
-      const { closeAllStores, openStore } = await load('src/store/index.mjs')
-      const { SCHEMA_VERSION } = await load('src/store/schema.mjs')
+      const { closeAllStores, openStore } = await load('src/infrastructure/sqlite/index.mjs')
+      const { SCHEMA_VERSION } = await load('src/infrastructure/sqlite/index.mjs')
       closeAllStores()
       const { DatabaseSync } = await import('node:sqlite')
       const dbFile = ws.context.paths.store

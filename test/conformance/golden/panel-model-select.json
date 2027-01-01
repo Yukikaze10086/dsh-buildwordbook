@@ -1,0 +1,109 @@
+{
+  "description": "面板动作：modelSelect（默认模型保存读回、重复选择 changed=false、目录外模型拒绝）",
+  "id": "panel-model-select",
+  "normalized": {
+    "checks": {
+      "missingProviderRejected": true,
+      "outOfCatalogRejected": true,
+      "repeatNoChange": true,
+      "selectedSaved": true,
+      "selectionUnchangedByRejects": true
+    },
+    "missing": {
+      "action": "panel:modelSelect",
+      "code": "INVALID_CONTENT",
+      "message": "modelSelect 需要 provider 与 model。",
+      "ok": false,
+      "status": 200,
+      "warnings": []
+    },
+    "rejected": {
+      "action": "panel:modelSelect",
+      "code": "INVALID_CONTENT",
+      "message": "模型不在当前 DSH 可路由目录：deepseek/not-in-catalog",
+      "ok": false,
+      "status": 200,
+      "warnings": []
+    },
+    "same": {
+      "action": "panel:modelSelect",
+      "data": {
+        "account": {
+          "isDshAccount": false,
+          "kind": "non-account",
+          "message": "非 DSH 账号令牌，按模型价目表估算",
+          "provider": "deepseek"
+        },
+        "changed": false,
+        "modelRoutes": {
+          "child": null,
+          "childRoles": {},
+          "parent": null
+        },
+        "ok": true,
+        "price": {
+          "currency": "CNY",
+          "model": "deepseek-reasoner",
+          "officialListPrice": false,
+          "priceKnown": false,
+          "profile": null,
+          "requestedModel": "deepseek-reasoner",
+          "routeMatched": true,
+          "source": null,
+          "verifiedAt": null
+        },
+        "scope": "default",
+        "selection": {
+          "model": "deepseek-reasoner",
+          "provider": "deepseek"
+        },
+        "source": "agentDefaultModel.saveSelection"
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    },
+    "selected": {
+      "action": "panel:modelSelect",
+      "data": {
+        "account": {
+          "isDshAccount": false,
+          "kind": "non-account",
+          "message": "非 DSH 账号令牌，按模型价目表估算",
+          "provider": "deepseek"
+        },
+        "changed": true,
+        "modelRoutes": {
+          "child": null,
+          "childRoles": {},
+          "parent": null
+        },
+        "ok": true,
+        "price": {
+          "currency": "CNY",
+          "model": "deepseek-reasoner",
+          "officialListPrice": false,
+          "priceKnown": false,
+          "profile": null,
+          "requestedModel": "deepseek-reasoner",
+          "routeMatched": true,
+          "source": null,
+          "verifiedAt": null
+        },
+        "scope": "default",
+        "selection": {
+          "model": "deepseek-reasoner",
+          "provider": "deepseek"
+        },
+        "source": "agentDefaultModel.saveSelection"
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    },
+    "selectionAfter": {
+      "model": "deepseek-reasoner",
+      "provider": "deepseek"
+    }
+  }
+}

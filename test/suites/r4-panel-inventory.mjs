@@ -15,9 +15,9 @@ import { makeWorkspace, docText } from '../support/workspace.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const load = (rel) => import(new URL(rel, new URL('../../', import.meta.url)).href)
 
-const inventory = await load('src/panel-settings.mjs')
-const historyMod = await load('src/panel-settings.mjs')
-const { countEntryRefs } = await load('src/panel-settings.mjs')
+const inventory = await load('src/application/workflows/index.mjs')
+const historyMod = await load('src/application/workflows/index.mjs')
+const { countEntryRefs } = await load('src/application/workflows/index.mjs')
 
 const { SUSPECT, profileFile, fingerprintOf, inventorize, renderInventoryMarkdown } = inventory
 const { HISTORY_FILE, HISTORY_MD_FILE, loadHistory, saveHistory, classifySelection, mergeIntoHistory, renderHistoryMarkdown } = historyMod
@@ -94,7 +94,7 @@ export const suite = {
         t.includes(md, '疑似角色', '渲染出「疑似角色」列（结论标为疑似）')
 
         // 大文件口径不能悄悄被改掉：只取前 64MB + 文件大小
-        const inventorySource = fs.readFileSync(path.join(ROOT, 'src/panel-settings.mjs'), 'utf8')
+        const inventorySource = fs.readFileSync(path.join(ROOT, 'src/application/workflows/settings.mjs'), 'utf8')
         t.includes(inventorySource, 'const FINGERPRINT_LIMIT = 64 * 1024 * 1024', 'FINGERPRINT_LIMIT 仍是 64MB')
         t.includes(inventorySource, 'stat.size <= FINGERPRINT_LIMIT', '小文件整读、大文件截断的两条路径都在')
         t.eq(/\.\.\/adapters\//.test(inventorySource), false, '合并到 src/ 根后不会再出现 ../adapters（那是 src/panel/ 时期的写法）')
@@ -229,12 +229,12 @@ export const suite = {
         // 两篇条目都引用同一份稿子；第一篇引用两次（一次带行区间、一次不带）→ entries 2 / locators 3
         fs.writeFileSync(
           path.join(ws.paths.docs, '种族与生命｜天使.txt'),
-          docText({ title: '天使', sources: ['大肥鱼仓库/投递/稿子.txt#12-20', '大肥鱼仓库/投递/稿子.txt'] }),
+          docText({ title: '天使', sources: ['大肥鱼仓库/未分组/投递/稿子.txt#12-20', '大肥鱼仓库/未分组/投递/稿子.txt'] }),
           'utf8',
         )
         fs.writeFileSync(
           path.join(ws.paths.docs, '种族与生命｜羽族.txt'),
-          docText({ title: '羽族', sources: ['大肥鱼仓库/投递/稿子.txt'] }),
+          docText({ title: '羽族', sources: ['大肥鱼仓库/未分组/投递/稿子.txt'] }),
           'utf8',
         )
 
@@ -250,7 +250,7 @@ export const suite = {
           true,
           'byPath 的 key = 归一化后的绝对路径小写（正斜杠）',
         )
-        t.match([...result.byPath.keys()].find((k) => k.includes('稿子.txt')), /^[a-z]:\/.*\/大肥鱼仓库\/投递\/稿子\.txt$/i, 'key 形如 d:/ws/大肥鱼仓库/投递/稿子.txt')
+        t.match([...result.byPath.keys()].find((k) => k.includes('稿子.txt')), /^([a-z]:)?\/.*\/大肥鱼仓库\/未分组\/投递\/稿子\.txt$/i, 'key 形如 d:/ws/... 或 /ws/... 的归一化绝对路径')
         t.eq(result.warnings, [], '正常场景没有告警')
 
         // 解析失败的条目：跳过 + 记 warning，不影响别的篇
@@ -272,7 +272,7 @@ export const suite = {
         // 拿不到基准目录：解析照做，但相对定位符不猜 → 0 + 明确告警
         const stray = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-refs-stray-'))
         try {
-          fs.writeFileSync(path.join(stray, '天使.txt'), docText({ title: '天使', sources: ['大肥鱼仓库/投递/稿子.txt'] }), 'utf8')
+          fs.writeFileSync(path.join(stray, '天使.txt'), docText({ title: '天使', sources: ['大肥鱼仓库/未分组/投递/稿子.txt'] }), 'utf8')
           const noBase = countEntryRefs({ docsDir: stray, files: [] })
           t.eq(noBase.scanned, 1, '没有基准目录也照常解析条目')
           t.eq(noBase.byPath.size, 0, '换算不了绝对路径 → 不凭空造 key')

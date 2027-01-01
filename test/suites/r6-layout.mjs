@@ -129,7 +129,7 @@ export const suite = {
 
     // 执行概览：引导文案 + 最小宽度 + 竖向排布
     t.includes(src, 'missingStep', '执行概览有"卡在哪一步"的引导计算')
-    for (const text of ['未刷新/未检测工作区', '未提交语料/生成清单', '还没选择运行方案', '还没生成指令']) {
+    for (const text of ['未刷新/未检测工作区', '未提交语料/生成清单', '还没选择运行方案', '还没生成并复制指令']) {
       t.includes(src, text, `引导文案覆盖：${text}`)
     }
     t.includes(src, 'className: \'wb-zone--info\'', '执行概览挂了承载类名')

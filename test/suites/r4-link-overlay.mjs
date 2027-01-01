@@ -16,9 +16,9 @@ import { makeWorkspace } from '../support/workspace.mjs'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const load = (rel) => import(new URL(rel, new URL('../../', import.meta.url)).href)
 
-const { createContext } = await load('src/core/context.mjs')
-const { importSources, scanSources } = await load('src/panel/pipeline.mjs')
-const { openStoreCached, closeAllStores } = await load('src/store/index.mjs')
+const { createContext } = await load('src/application/workspace/index.mjs')
+const { importSources, scanSources } = await load('src/application/workflows/index.mjs')
+const { openStoreCached, closeAllStores } = await load('src/infrastructure/sqlite/index.mjs')
 
 const CLIENT = fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8')
 

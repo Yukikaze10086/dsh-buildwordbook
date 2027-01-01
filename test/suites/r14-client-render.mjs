@@ -6,7 +6,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createRuntime, expand, findAll, textOf, extractFactoryBody } from '../support/client-runtime.mjs'
+import { createRuntime, expand, findAll, textOf } from '../support/client-runtime.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..', '..')
@@ -18,9 +18,6 @@ export const suite = {
   batch: 'R14',
   async run(t) {
     const source = fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8')
-    const body = extractFactoryBody(source)
-    t.ok(typeof body === 'string' && body.length > 1000, '能取出 client.js 的工厂体（花括号配平）')
-    if (!body) return
 
     /**
      * 心跳白名单守卫（2026-11-28 用户要求）。
@@ -39,13 +36,33 @@ export const suite = {
       t.ok(keys.includes('offpeak'), '心跳白名单里有 offpeak（时段是它的正职）')
     }
     t.eq(/inventory:\s*p\.inventory\s*\?\?\s*null/.test(source), false, '心跳不再用 `inventory: p.inventory ?? null` 清空清单')
+    t.includes(source, 'const RUN_PREFS = new Map()', '运行方案/专家选择有会话级记忆（重挂不回默认）')
+    t.includes(source, 'lastProgressSnapRef', '进度心跳数据未变时不 setState')
+    t.includes(source, 'wb-listStatus', '清单状态使用明确状态徽章行')
+    t.includes(source, 'wb-statusBadge', '清单状态拆分为独立徽章')
+    t.includes(source, 'wb-listStatus--', '清单状态按已确认/待确认/未生成区分样式')
+    t.includes(source, '当前时段', '时段行标题改为当前时段')
+    t.includes(source, '时段剩余', '时段显示改为时段剩余X时X分')
+    t.includes(source, '待处理量', '体量标签改为待处理量')
+    t.includes(source, 'FoldCard', '专家增强使用可折叠卡片')
+    t.includes(source, 'expertCardSlot', '专家增强位于执行区顶部')
+    t.includes(source, '.wb-root>.wb-splash{position:absolute;z-index:2147483001}', '开屏不被 .wb-root>* 压回文档流')
+    t.includes(source, '.wb-root>.wb-overlay{position:fixed;z-index:2147483000}', '弹层不被 .wb-root>* 压回文档流')
+    t.includes(source, '手动兜底不会自动启动 Host 专家子代理', '生成并复制指令在专家勾选时说明手动兜底语义')
+    t.includes(source, "p.orchestration === 'subagent'", '专家子代理启动后给出明确回执提示，避免重复点击')
 
     const runtime = createRuntime()
     const require = (id) => {
       if (id === 'react') return runtime.React
       throw new Error(`客户端只允许 require('react')，实际要求：${id}`)
     }
-    const win = { location: { origin: 'http://127.0.0.1:0' }, addEventListener() {}, removeEventListener() {} }
+    let captured = null
+    const win = {
+      __ModuleLoader__: { load(entry) { captured = entry } },
+      location: { origin: 'http://127.0.0.1:0' },
+      addEventListener() {},
+      removeEventListener() {},
+    }
     const doc = {
       addEventListener() {},
       removeEventListener() {},
@@ -54,8 +71,13 @@ export const suite = {
       body: { appendChild() {} },
     }
     const storage = { getItem: () => null, setItem() {}, removeItem() {} }
-    const factory = new Function('require', 'window', 'document', 'localStorage', body)
-    const mod = factory(require, win, doc, storage)
+    // CSS 常量与 meta().stylesheets 现在在 factory 之外（DSH Client 模块元数据）；
+    // 整份模块脚本执行一次并取注册对象，才能覆盖新的顶层结构。
+    const register = new Function('window', 'document', 'localStorage', source)
+    register(win, doc, storage)
+    t.ok(captured && typeof captured.factory === 'function', 'client.js 通过 window.__ModuleLoader__.load 注册了 factory')
+    if (!captured) return
+    const mod = captured.factory(require)
     t.eq(typeof mod?.apply, 'function', '工厂返回 apply(ctx)')
 
     const registered = []
@@ -102,7 +124,7 @@ export const suite = {
             /** 首次安装：引导应为未看状态（服务端逻辑归 r25；这里验"真的弹出来"） */
             onboarding: { seen: false },
             group: { gid: '00', name: '未分组', dir: '' },
-            groupProducts: [{ gid: '00', name: '未分组', book: true, mindmap: true, graph: true, resultsDir: '大肥鱼工作室/成品' }],
+            groupProducts: [{ gid: '00', name: '未分组', book: true, mindmap: true, graph: true, resultsDir: '大肥鱼工作室/未分组/成品' }],
             counts: { entries: 2, all: 2 },
             features: { read: true, write: true, export: true, mindmap: true, graph: true, evolution: true, validate: true },
             products: {
@@ -115,6 +137,11 @@ export const suite = {
             settings: { warnings: false },
             workspaceSource: 'session',
             version: '2.1.0',
+            hostMonitor: {
+              guardInstalled: true,
+              active: [{ sessionId: 'render-smoke', messageId: 'host-m1', role: 'curator', delivered: false, experts: { curator: true, optimizer: false }, expertsLabel: '', toolCount: 2 }],
+              history: [],
+            },
           },
         }
       }
@@ -126,7 +153,7 @@ export const suite = {
           result: {
             ok: true,
             phase: 'confirmed',
-            confirmed: [{ path: '大肥鱼仓库/投递/a.txt' }],
+            confirmed: [{ path: '大肥鱼仓库/未分组/投递/a.txt' }],
             fresh: [],
             historical: [],
             ledger: { total: 1 },
@@ -139,7 +166,7 @@ export const suite = {
                   count: 1,
                   newCount: 1,
                   historyCount: 0,
-                  entries: [{ id: 'file:a.txt', label: 'a.txt', relPath: '大肥鱼仓库/投递/a.txt', role: 'user-material', checked: true, selectable: true }],
+                  entries: [{ id: 'file:a.txt', label: 'a.txt', relPath: '大肥鱼仓库/未分组/投递/a.txt', role: 'user-material', checked: true, selectable: true }],
                 },
                 {
                   // 第二个组：用来验"展开的组沉到清单底部"（2026-11-30）
@@ -148,12 +175,12 @@ export const suite = {
                   count: 1,
                   newCount: 0,
                   historyCount: 1,
-                  entries: [{ id: 'file:b.txt', label: 'b.txt', relPath: '大肥鱼仓库/投递/b.txt', role: 'user-material', checked: false, selectable: true }],
+                  entries: [{ id: 'file:b.txt', label: 'b.txt', relPath: '大肥鱼仓库/未分组/投递/b.txt', role: 'user-material', checked: false, selectable: true }],
                 },
               ],
               entries: [
-                { id: 'file:a.txt', label: 'a.txt', relPath: '大肥鱼仓库/投递/a.txt', role: 'user-material', checked: true, selectable: true },
-                { id: 'file:b.txt', label: 'b.txt', relPath: '大肥鱼仓库/投递/b.txt', role: 'user-material', checked: false, selectable: true },
+                { id: 'file:a.txt', label: 'a.txt', relPath: '大肥鱼仓库/未分组/投递/a.txt', role: 'user-material', checked: true, selectable: true },
+                { id: 'file:b.txt', label: 'b.txt', relPath: '大肥鱼仓库/未分组/投递/b.txt', role: 'user-material', checked: false, selectable: true },
               ],
             },
             hasInventory: true,
@@ -164,17 +191,17 @@ export const suite = {
         }
       }
       if (action === 'settings') return { ok: true, data: { settings: {} } }
-      if (action === 'docs-tree') return { ok: true, data: { categories: [], docsDir: '大肥鱼工作室/创作台/设定条目' } }
+      if (action === 'docs-tree') return { ok: true, data: { categories: [], docsDir: '大肥鱼工作室/未分组/设定' } }
       // GET 快照（loadBook）：客户端读的是**顶层** worldbook / products
       return {
         ok: true,
         worldbook: { title: '世界书', sections: [{ name: '世界观', entries: [{ key: 'a', title: '甲条目', summary: '简介', detail: '详情，含关键词甲。' }] }] },
         products: {
           cwd: 'D:/tmp/ws',
-          book: { exists: true, path: '大肥鱼工作室/成品库/世界书.html' },
+          book: { exists: true, path: '大肥鱼工作室/未分组/成品/世界书.html' },
           mindmap: {
             exists: true,
-            path: '大肥鱼工作室/成品库/世界书思维导图.html',
+            path: '大肥鱼工作室/未分组/成品/世界书思维导图.html',
             tree: { title: '世界书思维导图', counts: { categories: 1, entries: 1 }, categories: [{ id: 'world', name: '世界观', sections: [{ name: '总览', entries: [{ key: 'a', title: '甲条目' }] }] }] },
           },
         },
@@ -216,6 +243,7 @@ export const suite = {
       if (!runtime.consumePending() && pass > 2) break
     }
     t.ok(Boolean(tree), '面板渲染出元素树')
+    t.includes(textOf(tree), 'Host 监控', '活跃 Host 条目可渲染（experts 对象不崩溃）')
 
     /**
      * 首次安装引导（2026-11-29）：`onboarding.seen === false` 时应自动弹出，
@@ -311,7 +339,7 @@ export const suite = {
 
     // 左下角品牌名 = 语言开关；不是第二个按钮，也不新增元素（顶栏也有同名按钮，必须按类名限定在开屏内）
     const brand = findAll(splashOf(tree)[0], (node) => String(node?.props?.className ?? '').includes('wb-splashBrand'))[0]
-    t.ok(Boolean(brand), '左下角「世界书助手」可点（切换语言）')
+    t.ok(Boolean(brand), '左下角「世界全书助手」可点（切换语言）')
     const repaintSplash = () => {
       for (let pass = 0; pass < 3; pass += 1) {
         runtime.resetCounters()
@@ -344,13 +372,13 @@ export const suite = {
       splashGo.props.onClick()
       repaintSplash()
       t.eq(splashOf(tree).length, 0, '点「让我们开始吧」后开屏消失')
-      // 本机重看入口：双击顶栏 build 号（只在浏览器里生效；测试里 localStorage 是桩，但状态要能复位）
-      const buildSpan = findAll(tree, (node) => String(node?.props?.className ?? '') === 'wb-meta' && /^(v|\d{4}-)/.test(textOf(node)))[0]
-      t.ok(Boolean(buildSpan?.props?.onDoubleClick), '顶栏「版本 · 构建号」可双击重看开屏')
-      if (buildSpan?.props?.onDoubleClick) {
-        buildSpan.props.onDoubleClick()
+      // 本机重看入口：双击顶部「世界全书助手」标题（版本号不再承担重看）
+      const titleBtn = findAll(tree, (node) => String(node?.props?.className ?? '').split(' ').includes('wb-titleBtn'))[0]
+      t.ok(Boolean(titleBtn?.props?.onDoubleClick), '顶部「世界全书助手」可双击重看开屏')
+      if (titleBtn?.props?.onDoubleClick) {
+        titleBtn.props.onDoubleClick()
         repaintSplash()
-        t.eq(splashOf(tree).length, 1, '双击版本号后开屏可重看')
+        t.eq(splashOf(tree).length, 1, '双击世界全书助手后开屏可重看')
       }
     }
 
@@ -374,16 +402,17 @@ export const suite = {
      * 每行标题后面必须带**文件数**（`N 个文件` / `无`），数字跟当前组走。
      */
     const outTitles = findAll(tree, (n) => String(n?.props?.className ?? '') === 'wb-outTitle').map((n) => textOf(n))
-    t.ok(outTitles.length >= 4, `产出区至少四行（实际 ${outTitles.length}）`)
+    t.ok(outTitles.length >= 5, `产出区至少五行（实际 ${outTitles.length}）`)
+    t.eq(outTitles[0].replace(/：.*$/, '').trim(), '用户裁决', '产出区第一行是用户裁决入口')
     t.eq(
-      outTitles.slice(0, 4).map((text) => text.replace(/：.*$/, '')).join('|'),
+      outTitles.slice(1, 5).map((text) => text.replace(/(共\s*\d+|无|已开启).*$/, '').trim()).join('|'),
       '世界书|设定文档|思维导图|知识图谱',
-      '产出区顺序 = 世界书页四格顺序',
+      '产出区顺序 = 用户裁决 + 世界书页四格顺序',
     )
     t.eq(
-      outTitles.slice(0, 4).every((text) => /(：\s*\d+ 个文件|：\s*无)$/.test(text)),
+      outTitles.slice(1, 5).every((text) => /(共\s*\d+|无)/.test(text)),
       true,
-      '产出区每行都带文件数（N 个文件 / 无）',
+      '产出区四格每行都带文件数徽章（共 N / 无）',
     )
 
     const titleBtn = findAll(tree, (node) => node.type === 'button' && String(node?.props?.className ?? '').includes('wb-title'))[0]
@@ -406,7 +435,7 @@ export const suite = {
         const value = findAll(card, (n) => String(n?.props?.className ?? '') === 'wb-ddValue')[0]
         return value ? textOf(value) : ''
       })
-      t.eq(cardTitles.join('|'), '提示词|基础设置|高级设置|面板设置', '设置卡按声明顺序渲染（4 张，顺序与数组一致）')
+      t.eq(cardTitles.join('|'), '基础设置|高级设置|面板设置', '设置卡按声明顺序渲染（3 张；提示词已迁到执行区）')
       t.eq(
         cardNodes.filter((n) => n?.props?.style && n.props.style.order !== undefined).length,
         0,
@@ -610,10 +639,3 @@ export const suite = {
     t.eq(allLabels.includes('打开文件夹'), false, '渲染树里没有「打开文件夹」按钮')
   },
 }
-
-
-
-
-
-
-

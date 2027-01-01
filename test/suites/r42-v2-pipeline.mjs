@@ -2,13 +2,13 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { ensureWorkspaceV2 } from '../../src/workspace-layout-v2.mjs'
-import { contextForExec } from '../../src/core/context.mjs'
-import { scanSources, pipelineStatus, confirmSelection, buildTask } from '../../src/panel/pipeline.mjs'
-import { commitEntry } from '../../src/core/write.mjs'
-import { exportWorldbook } from '../../src/core/export.mjs'
+import { ensureWorkspaceV2 } from '../../src/infrastructure/fs/index.mjs'
+import { contextForExec, bindSession } from '../../src/application/workspace/index.mjs'
+import { scanSources, pipelineStatus, confirmSelection, buildTask } from '../../src/application/workflows/index.mjs'
+import { commitEntry } from '../../src/application/entries/index.mjs'
+import { exportWorldbook } from '../../src/application/export/index.mjs'
 import { docText } from '../support/workspace.mjs'
-import { closeAllStores } from '../../src/store/index.mjs'
+import { closeAllStores } from '../../src/infrastructure/sqlite/index.mjs'
 
 export const suite = {
   name: 'r42/v2 面板流水线（扫描/确认/任务书/写/导出 · 未分组/工作区）',
@@ -35,6 +35,7 @@ export const suite = {
         'utf8',
       )
 
+      bindSession(dataDir, 'session-v2-pipeline', '00')
       const context = contextForExec(
         { agent: { session: { header: { id: 'session-v2-pipeline', cwd } } } },
         { dataDir, cwd, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', title: '世界观设定书', layout: 'v2', twoPhase: 'warn' },

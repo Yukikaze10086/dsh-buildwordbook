@@ -9,24 +9,44 @@
 //   · 旧库与 txt **全程只读**，新库是独立文件，删掉即回滚；
 //   · 不原地升级：`.v4.db` 建好并通过影子校验后，才改名顶上（旧的改 .bak）；
 //   · 切换前 `wal_checkpoint(TRUNCATE)`（P0-5：只 rename 主库会丢 WAL 里最后一批事务）。
+import { INFRA_PORTS_READY } from '../src/bootstrap.mjs'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 
-import { layoutPaths, STORE_FILE_NAME, WORKBENCH_DIR_NAME } from '../src/workspace-layout.mjs'
-import { openStore, closeStore } from '../src/store/index.mjs'
-import { ensureSchema, SCHEMA_VERSION } from '../src/store/schema.mjs'
-import * as dao from '../src/store/dao.mjs'
-import { entryKeyOf, displayId } from '../src/core/identity.mjs'
-import { indexFile } from '../src/core/reconcile.mjs'
-import { outlineOf, sliceLines } from '../src/core/outline.mjs'
-import { parseFileName } from '../src/shortdoc.mjs'
-import { CATEGORIES } from '../src/shortdoc.mjs'
+import { openStore, closeStore, withWriteTx } from '../src/infrastructure/sqlite/index.mjs'
+import { nodeFilePort, nodeHashPort } from '../src/infrastructure/fs/index.mjs'
+import { ensureSchema, SCHEMA_VERSION } from '../src/infrastructure/sqlite/index.mjs'
+import { rebuildSettingGraphFromLegacy } from '../src/infrastructure/sqlite/index.mjs'
+import * as dao from '../src/infrastructure/sqlite/index.mjs'
+import { entryKeyOf, displayId } from '../src/application/entries/index.mjs'
+import { indexFile } from '../src/application/entries/index.mjs'
+import { outlineOf, sliceLines } from '../src/domain/entries/index.mjs'
+import { parseFileName } from '../src/infrastructure/fs/index.mjs'
+import { CATEGORIES } from '../src/infrastructure/fs/index.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 void HERE
+
+/** 离线迁移专用的 V1 旧目录定位（不进入运行时，也不被任何运行时代码 import）。 */
+function legacyPaths(cwd) {
+  const root = path.resolve(cwd)
+  const studio = path.join(root, '大肥鱼工作室')
+  const pick = (base, name, fallback) => (fs.existsSync(path.join(base, name)) ? path.join(base, name) : (fallback && fs.existsSync(path.join(base, fallback)) ? path.join(base, fallback) : path.join(base, name)))
+  const workbench = pick(studio, '创作台', '工作区')
+  return {
+    cwd: root,
+    studio,
+    workbench,
+    docs: path.join(workbench, '设定条目'),
+    tempDocs: path.join(workbench, '草稿'),
+    logs: path.join(workbench, '工作日志'),
+    store: path.join(workbench, '设定条目.db'),
+    migratedStore: path.join(workbench, '设定条目.v4.db'),
+  }
+}
 
 function parseArgs(argv) {
   const args = { workspace: null, dryRun: false, force: false, keep: false }
@@ -177,7 +197,7 @@ export function migrate(argv, { log: logImpl = null } = {}) {
     log(`✗ 工作区不存在：${cwd}`)
     return 2
   }
-  const paths = layoutPaths({ cwd })
+  const paths = legacyPaths(cwd)
   const txtFiles = listTxt(paths.docs)
   const oldDbPath = paths.store
   const targetPath = args.dryRun ? `${paths.migratedStore}.dryrun-${stamp()}` : paths.migratedStore
@@ -256,7 +276,7 @@ export function migrate(argv, { log: logImpl = null } = {}) {
       if (!node?.name) return null
       const categoryId = node.category_id ?? null
       if (!categoryId) return null
-      return { entry_key: entryKeyOf({ groupId: '00', categoryId, sectionPath: node.section_path ?? '', ancestorPath: '', name: node.name }), group_id: '00' }
+      return { entry_key: entryKeyOf({ groupId: '00', categoryId, sectionPath: node.section_path ?? '', ancestorPath: '', name: node.name }, nodeHashPort), group_id: '00' }
     }
     // 2.0 的 entry_key 是「分类名｜条目名」字符串（P0-6）：node_id 查不到时按它反推
     const keyOfLegacyString = (legacyKey) => {
@@ -267,7 +287,7 @@ export function migrate(argv, { log: logImpl = null } = {}) {
       if (!category) return null
       const name = parts[parts.length - 1]
       const subPath = parts.slice(1, -1).join('\uFF5C')
-      return { entry_key: entryKeyOf({ groupId: '00', categoryId: category.id, sectionPath: subPath, ancestorPath: '', name }), group_id: '00' }
+      return { entry_key: entryKeyOf({ groupId: '00', categoryId: category.id, sectionPath: subPath, ancestorPath: '', name }, nodeHashPort), group_id: '00' }
     }
 
     const insertRev = db.prepare(
@@ -336,6 +356,7 @@ export function migrate(argv, { log: logImpl = null } = {}) {
       groupId: '00',
       group: { gid: '00', dir: '' },
       db,
+      ports: { fs: nodeFilePort, hash: nodeHashPort, db: { dao, withWriteTx } },
     }
     for (const fileName of txtFiles) {
       const abs = path.join(paths.docs, fileName)
@@ -407,6 +428,10 @@ export function migrate(argv, { log: logImpl = null } = {}) {
       }
     }
     report.mentions = mentions
+    rebuildSettingGraphFromLegacy(db, {
+      actor: 'migration',
+      reason: 'migrate-2.1.0 legacy relations -> setting_graph',
+    })
 
     // ── 步 5：影子校验 ─────────────────────────────────────
     const checks = []

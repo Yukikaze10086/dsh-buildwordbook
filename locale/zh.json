@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "世界书助手",
-    "description": "维护一份可溯源的世界观设定书：设定条目是纯文本、是唯一真相，库只是索引，成品全部由脚本派生。19 个 wb_* 工具分四类：读（wb_list / wb_search / wb_read / wb_lineage / wb_brief / wb_sources）、写（wb_draft_write / wb_draft_read / wb_write）、维护（wb_move / wb_delete / wb_restore / wb_groups / wb_graph_link）、生成（wb_export_book / wb_export_mindmap / wb_export_graph / wb_status / wb_validate）。工作区结构：大肥鱼工作室/{创作台（设定条目 · 草稿/拆解 · 工作日志 · 索引库）, 成品库, 回收站}。用法：右侧栏「世界书助手」页签里依次点 检查工作区 → 智能导入 → 生成清单 → 提交确认 → 生成任务书，再让 agent 按任务书写。限制：界面文案中文优先、未翻译处以中文兜底；成品只能由 wb_export_* 派生，手写 HTML 不被承认；「用户原文」只能引用已确认来源。",
+    "title": "世界全书助手",
+    "description": "维护一份可溯源的世界观设定书：设定条目是纯文本、是唯一真相，库只是索引，成品全部由脚本派生。20 个 wb_* 工具分四类：读（wb_list / wb_search / wb_read / wb_lineage / wb_brief / wb_sources）、写（wb_draft_write / wb_draft_read / wb_write / wb_ticket）、维护（wb_move / wb_delete / wb_restore / wb_groups / wb_graph_link）、生成（wb_export_book / wb_export_mindmap / wb_export_graph / wb_status / wb_validate）。工作区结构（v2）：大肥鱼仓库/<组>/{投递,分享链接} 与 大肥鱼工作室/<组>/{设定,设定.db,成品,工作区}。用法：右侧栏「世界全书助手」页签里依次点 检查工作区 → 智能导入 → 生成清单 → 提交确认 → 生成任务书；2.2.0 起可点「委托并运行任务」，由面板以 worldbook 身份向当前会话发言一次并唤醒 agent（不冒充用户）；也可「生成并复制指令」自动生成任务书并复制启动指令手动发送。限制：界面文案中文优先、未翻译处以中文兜底；成品只能由 wb_export_* 派生，手写 HTML 不被承认；「用户原文」只能引用已确认来源。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

@@ -1,0 +1,24 @@
+{
+  "counts": {
+    "files": 6,
+    "ok": 6,
+    "structural": 0,
+    "reference": 0,
+    "entries": 6,
+    "children": 7,
+    "byCategory": {
+      "world": 2,
+      "geography": 1,
+      "species": 1,
+      "organization": 0,
+      "artifact": 1,
+      "history": 0,
+      "other": 1
+    }
+  },
+  "errors": [],
+  "warnings": [
+    "其他｜未归类｜待归类笔记.txt：大分类是「其他」——这是认知状态不是内容类型，列出来等你确认归类。"
+  ],
+  "duplicates": []
+}

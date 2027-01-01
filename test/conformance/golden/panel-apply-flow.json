@@ -1,0 +1,175 @@
+{
+  "description": "面板动作：adjudicate + applyPlan + applyGrant + applyExecute + optimizerSignal（含一次性 grant 防重复执行）",
+  "id": "panel-apply-flow",
+  "normalized": {
+    "adjudicate": {
+      "action": "panel:adjudicate",
+      "data": {
+        "count": 1,
+        "decisions": [
+          {
+            "id": "item-1",
+            "note": "",
+            "option": "A"
+          }
+        ],
+        "ledgerPath": "大肥鱼工作室/未分组/工作区/优化台账.json",
+        "messageId": null,
+        "note": "整份裁决已记录；Host 当前没有活跃父会话可发言，裁决已保存在优化台账，下次可用手动路径转交。",
+        "ok": true,
+        "pending": true,
+        "spoken": false
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    },
+    "applyExecute": {
+      "action": "panel:applyExecute",
+      "data": {
+        "applied": 1,
+        "batchId": "<BATCH_ID>",
+        "grantId": "<GRANT_ID>",
+        "ok": true,
+        "pages": [],
+        "results": [
+          {
+            "afterHash": "rev:2",
+            "beforeHash": "sha256:10c503f58dcd4680108779107fc1a81781e17b10e3e23145cc96a21b9270a966",
+            "expectedHash": "baseRev:1",
+            "field": "replace_content",
+            "itemId": "item-1",
+            "option": "A",
+            "status": "applied",
+            "targetKey": "<WS0_SEED_SID_0>",
+            "targetKind": "entry"
+          }
+        ],
+        "rolledBack": false
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    },
+    "applyGrant": {
+      "action": "panel:applyGrant",
+      "data": {
+        "expiresAt": "<TIME>",
+        "grantId": "<GRANT_ID>",
+        "itemIds": [
+          "item-1"
+        ],
+        "ledgerPath": "大肥鱼工作室/未分组/工作区/优化台账.json",
+        "missing": 0,
+        "ok": true,
+        "options": {
+          "item-1": "A"
+        },
+        "ready": 1
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    },
+    "applyPlan": {
+      "action": "panel:applyPlan",
+      "data": {
+        "applyableCount": 1,
+        "ledgerPath": "大肥鱼工作室/未分组/工作区/优化台账.json",
+        "note": "这是只读的 apply 前置计划；当前不会写 canon，仍需宿主/用户确认后走受控 apply。",
+        "ok": true,
+        "pending": [],
+        "pendingCount": 0,
+        "readyCount": 1,
+        "runId": "run-conformance",
+        "total": 1
+      },
+      "ok": true,
+      "ready": [
+        {
+          "applyable": true,
+          "decision": {
+            "decidedAt": "<TIME>",
+            "label": "采用",
+            "note": "",
+            "option": "A",
+            "text": "更新天使详情"
+          },
+          "hasPreview": true,
+          "id": "item-1",
+          "kind": "quality",
+          "previewDiff": "-详情：来自天界。\n+详情：来自天界，守望人间。",
+          "status": "resolved",
+          "targetKinds": [
+            "entry"
+          ],
+          "title": "强化天使"
+        }
+      ],
+      "status": 200,
+      "warnings": []
+    },
+    "checks": {
+      "adjudicated": true,
+      "applied": true,
+      "contentUpdated": true,
+      "grantCreated": true,
+      "ledgerResolved": true,
+      "planReady": true,
+      "replayNoSideEffect": true,
+      "replayRejected": true,
+      "signalAcknowledged": true
+    },
+    "optimizerSignal": {
+      "action": "panel:optimizerSignal",
+      "data": {
+        "acknowledgedAt": "<TIME>",
+        "id": "signal-none",
+        "status": "acknowledged",
+        "updated": false
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    },
+    "readAfter": {
+      "action": "wb_read",
+      "data": {
+        "markdown": "# 天使\n简介：有翼的天使。\n详情：来自天界，守望人间。",
+        "ref": {
+          "displayId": "00-01-001-<WS0_SEED_SID_0>",
+          "sid": "<WS0_SEED_SID_0>"
+        },
+        "rev": 2
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "readAfterReplay": {
+      "action": "wb_read",
+      "data": {
+        "markdown": "# 天使\n简介：有翼的天使。\n详情：来自天界，守望人间。",
+        "ref": {
+          "displayId": "00-01-001-<WS0_SEED_SID_0>",
+          "sid": "<WS0_SEED_SID_0>"
+        },
+        "rev": 2
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "replay": {
+      "action": "panel:applyExecute",
+      "data": {
+        "code": "INVALID_CONTENT",
+        "error": "apply grant 已使用。",
+        "ok": false,
+        "results": [],
+        "rolledBack": false
+      },
+      "ok": true,
+      "status": 200,
+      "warnings": []
+    }
+  }
+}

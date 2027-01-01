@@ -2,10 +2,10 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { ensureWorkspaceV2 } from '../../src/workspace-layout-v2.mjs'
-import { createContext, withSubject } from '../../src/core/context.mjs'
+import { ensureWorkspaceV2 } from '../../src/infrastructure/fs/index.mjs'
+import { createContext, withSubject, bindSession } from '../../src/application/workspace/index.mjs'
 import { bootPlugin } from '../support/plugin.mjs'
-import { closeAllStores } from '../../src/store/index.mjs'
+import { closeAllStores } from '../../src/infrastructure/sqlite/index.mjs'
 
 export const suite = {
   name: 'r41/v2 组工具与状态（建组 · 注册表 · 每组件库 · 绑定切库）',
@@ -22,6 +22,7 @@ export const suite = {
       ensureWorkspaceV2({ cwd, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室' })
 
       const plugin = await bootPlugin({ dataDir, config: { layout: 'v2' } })
+      bindSession(dataDir, 'session-v2-groups', '00')
       const at = { cwd, sessionId: 'session-v2-groups' }
 
       const created = await plugin.call('wb_groups', { action: 'create', name: '天使卷' }, at)

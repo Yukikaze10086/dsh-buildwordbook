@@ -25,20 +25,20 @@ export const suite = {
   async run(t) {
     const ws = await makeWorkspace({ name: 'regroup' })
     try {
-      const inbox = path.join(ws.cwd, '大肥鱼仓库', '投递')
+      const inbox = path.join(ws.cwd, '大肥鱼仓库', '未分组', '投递')
       fs.mkdirSync(inbox, { recursive: true })
       fs.writeFileSync(path.join(inbox, '甲.txt'), '甲的开场白。\n', 'utf8')
       fs.writeFileSync(path.join(inbox, '乙.txt'), '乙的开场白。\n', 'utf8')
-      const logs = path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志')
+      const logs = path.join(ws.cwd, '大肥鱼工作室', '未分组', '工作区')
       fs.mkdirSync(logs, { recursive: true })
       fs.writeFileSync(
-        path.join(logs, 'features.json'),
+        ws.paths.features,
         JSON.stringify({ read: true, search: true, write: true, export: true }),
         'utf8',
       )
 
-      const { contextForExec } = await load('src/core/context.mjs')
-      const pipeline = await load('src/panel/pipeline.mjs')
+      const { contextForExec } = await load('src/application/workspace/index.mjs')
+      const pipeline = await load('src/application/workflows/index.mjs')
       const ctx = contextForExec(
         { agent: { session: { header: { id: ws.sessionId, cwd: ws.cwd } } } },
         { dataDir: ws.dataDir, cwd: ws.cwd, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', title: '世界观设定书' },
@@ -89,14 +89,15 @@ export const suite = {
       )
 
       // ⑤ 面板动作真的接上了（既有别名表，也有人真的调得通）
-      const { PIPELINE_ALIASES } = await load('src/server/panel-legacy.mjs')
+      const { PIPELINE_ALIASES } = await load('src/interface/panel/index.mjs')
       t.eq(PIPELINE_ALIASES.regroup, 'regroup', '面板动作表应登记 regroup')
-      const { handlePanelRequest } = await load('src/server/index.mjs')
+      const { handlePanelRequest } = await load('src/interface/panel/index.mjs')
       const panelConfig = { ...ws.config, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', dataDir: ws.dataDir }
       const panelRes = await handlePanelRequest({
         method: 'POST',
         body: { action: 'regroup', cwd: ws.cwd, sessionId: ws.sessionId, createGroup: '第三卷' },
         config: panelConfig,
+        sessions: ws.sessions,
       })
       t.eq(panelRes.body?.ok, true, '面板 regroup 动作可用')
       const made = panelRes.body?.result?.created?.[0] ?? panelRes.body?.data?.created?.[0]
@@ -114,11 +115,12 @@ export const suite = {
        * 面板读盘即新、插件服务端是宿主启动时加载的旧模块 → 新动作在旧服务端上必然"未知"。
        * 两边都要把"重启"写进提示，否则用户只会看到一句无从下手的「未知的面板动作」。
        */
-      const { handlePanelRequest: panelCall } = await load('src/server/index.mjs')
+      const { handlePanelRequest: panelCall } = await load('src/interface/panel/index.mjs')
       const unknown = await panelCall({
         method: 'POST',
         body: { action: 'no-such-action-xyz', cwd: ws.cwd, sessionId: ws.sessionId },
         config: panelConfig,
+        sessions: ws.sessions,
       })
       t.eq(unknown.body?.ok, false, '未知动作应被拒')
       t.match(String(unknown.body?.hint ?? ''), /重启|重载/, '未知动作的提示里要写清"重启/重载插件"')
@@ -137,7 +139,7 @@ export const suite = {
        * `来源清单.json` 只剩 3 条 → 168 处 V9 → 导出被拒。这条断言就是那个现场。
        */
       fs.writeFileSync(path.join(inbox, '丙.txt'), '丙的开场白。\n', 'utf8')
-      fs.writeFileSync(path.join(ws.cwd, '大肥鱼仓库', '链接清单.txt'), 'https://example.com/share/abc\n', 'utf8')
+      fs.writeFileSync(ws.paths.linksFile, 'https://example.com/share/abc\n', 'utf8')
       pipeline.scanSources(ctx, {})
       const inv2 = pipeline.pipelineStatus(ctx).inventory
       const before = JSON.parse(fs.readFileSync(path.join(logs, '来源清单.json'), 'utf8'))
@@ -177,9 +179,9 @@ export const suite = {
        * 并集之后，`roleResolverFor()` 仍必须把历史来源判成 user 层 ——
        * 只要这里返回 unknown，`wb_export_book` 就会整本拒收。
        */
-      const { roleResolverFor } = await load('src/core/sources.mjs')
+      const { roleResolverFor } = await load('src/application/sources/index.mjs')
       const resolver = roleResolverFor(ctx)
-      const jiaLayer = resolver.resolve(jiaAfterScan?.path ?? '大肥鱼仓库/投递/甲.txt')
+      const jiaLayer = resolver.resolve(jiaAfterScan?.path ?? '大肥鱼仓库/未分组/投递/甲.txt')
       t.eq(jiaLayer.matched, true, '并集之后历史来源仍要「匹配到」')
       t.eq(jiaLayer.layer, 'user', '并集之后历史来源仍须判出 user 层（V9 的直接开关）')
 
@@ -223,13 +225,16 @@ export const suite = {
        * ⑭ 自动组名（2026-12-02）：不填名字 = `第 N 组`，跳过已占用的。
        * 智能导入的「一键创建」就靠它 —— 面板不再自己拼默认名。
        */
-      const { createGroup, nextGroupName } = await load('src/core/groups.mjs')
-      const auto1 = createGroup({ db: ctx.db, name: '' })
-      t.eq(auto1.name, '第 1 组', '不填组名 → 自动命名「第 1 组」')
-      const auto2 = createGroup({ db: ctx.db, name: '   ' })
-      t.eq(auto2.name, '第 2 组', '只有空白也走自动命名，且自增到「第 2 组」')
-      t.eq(createGroup({ db: ctx.db, name: '第一卷' }).name, '第一卷', '给了名字就用名字（自动命名不抢）')
-      t.eq(nextGroupName(ctx.db), '第 3 组', '自动名会跳过已占用的编号')
+      // V2：组注册表是唯一真相；自动命名按注册表 order 单调自增。
+      const createGroupV2 = ws.context.ports.workspace.createGroupV2
+      const auto1 = createGroupV2(ctx, { name: '' })
+      t.eq(auto1.name, '第 3 组', '不填组名 → 按 V2 注册表 order 自动命名「第 3 组」')
+      const auto2 = createGroupV2(ctx, { name: '   ' })
+      t.eq(auto2.name, '第 4 组', '只有空白也走自动命名，且自增到「第 4 组」')
+      t.eq(createGroupV2(ctx, { name: '第一卷' }).name, '第一卷', '给了名字就用名字（自动命名不抢）')
+      const reg = JSON.parse(fs.readFileSync(path.join(ws.cwd, '大肥鱼工作室', '.wb', 'groups.json'), 'utf8'))
+      t.eq(Object.values(reg.groups).map((g) => g.name).includes('第一卷'), true, '注册表里能看到新组')
+      t.eq(Object.values(reg.groups).some((g) => g.name === '第 3 组') && Object.values(reg.groups).some((g) => g.name === '第 4 组'), true, '自动名的组都在注册表里')
 
       /* 面板通道：create:true = 留空自动命名（智能导出的「一键创建」走这条） */
       const panelCfg = { ...ws.config, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', dataDir: ws.dataDir }
@@ -237,10 +242,11 @@ export const suite = {
         method: 'POST',
         body: { action: 'groups', cwd: ws.cwd, sessionId: ws.sessionId, create: true },
         config: panelCfg,
+        sessions: ws.sessions,
       })
       const madeGroup = madeAuto.body?.data?.created ?? madeAuto.body?.result?.created ?? null
       t.eq(madeAuto.body?.ok, true, '面板 groups{create:true} 可用：' + JSON.stringify(madeAuto.body ?? {}).slice(0, 260))
-      t.eq(madeGroup?.name, '第 3 组', '面板留空建组 → 自动命名「第 3 组」（接着自增）')
+      t.eq(madeGroup?.name, '第 6 组', '面板留空建组 → 按注册表自增「第 6 组」（V2 order）')
 
       /* 客户端契约：组选择是自绘下拉 + 一键创建（不新建原生 select） */
       t.includes(clientSrc, '一键创建', '导入组块要有「一键创建」按钮')

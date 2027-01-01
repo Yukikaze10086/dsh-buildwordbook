@@ -17,7 +17,7 @@ function preview(value, max = 300) {
 }
 
 export function createRecorder(suiteName = '') {
-  const state = { name: suiteName, passed: 0, failed: 0, skipped: 0, notes: [], failures: [] }
+  const state = { name: suiteName, passed: 0, failed: 0, skipped: 0, notes: [], failures: [], skips: [] }
 
   const fail = (label, message) => {
     state.failed += 1
@@ -37,6 +37,9 @@ export function createRecorder(suiteName = '') {
     },
     get skipped() {
       return state.skipped
+    },
+    get skips() {
+      return state.skips
     },
     get failures() {
       return state.failures
@@ -98,6 +101,7 @@ export function createRecorder(suiteName = '') {
     },
     skip(label, reason = '') {
       state.skipped += 1
+      state.skips.push({ label: String(label), reason: String(reason ?? '') })
       state.notes.push(`skip: ${label}${reason ? ' — ' + reason : ''}`)
     },
     note(message) {

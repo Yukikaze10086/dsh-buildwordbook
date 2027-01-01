@@ -13,11 +13,11 @@ import { bootPlugin } from '../support/plugin.mjs'
 const ROOT = new URL('../../', import.meta.url)
 const load = (rel) => import(new URL(rel, ROOT).href)
 
-const { openStoreCached, closeAllStores } = await load('src/store/index.mjs')
-const dao = await load('src/store/dao.mjs')
+const { openStoreCached, closeAllStores } = await load('src/infrastructure/sqlite/index.mjs')
+const dao = await load('src/infrastructure/sqlite/index.mjs')
 
 const CAT = '种族与生命'
-const PITCH = '大肥鱼仓库/投递/稿子.txt'
+const PITCH = '大肥鱼仓库/未分组/投递/稿子.txt'
 
 const call = (plugin, ws, name, args) => plugin.call(name, args, { cwd: ws.cwd, sessionId: ws.sessionId })
 

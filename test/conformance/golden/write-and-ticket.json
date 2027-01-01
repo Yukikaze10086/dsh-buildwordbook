@@ -1,0 +1,264 @@
+{
+  "description": "wb_ticket 全动作 + wb_write create/update/section/append/variant/write-set 与严格票据门",
+  "id": "write-and-ticket",
+  "normalized": {
+    "adjusted": {
+      "action": "wb_ticket",
+      "data": {
+        "action": "adjust",
+        "adjusted": true,
+        "file": "种族与生命｜天使.txt",
+        "intent": {
+          "baseRev": null,
+          "fields": [
+            "简介"
+          ],
+          "op": "update",
+          "summary": "只改简介"
+        },
+        "ok": true,
+        "role": "holder"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "appended": {
+      "action": "wb_write",
+      "data": {
+        "anchor": "天使",
+        "appendedAt": "<TIME>",
+        "created": false,
+        "displayId": "00-01-001-<SID_ANGEL>",
+        "file": "大肥鱼工作室/未分组/设定/种族与生命｜天使.txt",
+        "lines": [
+          1,
+          7
+        ],
+        "rev": 4,
+        "sid": "<SID_ANGEL>"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "badClaim": {
+      "action": "wb_ticket",
+      "code": "INVALID_CONTENT",
+      "ok": false,
+      "warnings": []
+    },
+    "checks": {
+      "finalRev": true,
+      "noTicketBlocked": true,
+      "noTicketFileAbsent": true,
+      "staleTicketRejected": true,
+      "ticketReleasedAfterWrites": true
+    },
+    "createClaim": {
+      "action": "wb_ticket",
+      "data": {
+        "action": "claim",
+        "granted": [
+          {
+            "expired": false,
+            "expiresAt": "<TIME>",
+            "file": "种族与生命｜天使.txt",
+            "granted": true,
+            "holder": null,
+            "manifestDigest": null,
+            "name": "天使",
+            "queuePosition": 0,
+            "recent": null,
+            "sid": null,
+            "ticketId": "<TICKET_CREATE>",
+            "ttl": 300000
+          }
+        ],
+        "note": "已领到票：请按最新内容生成正文，写工具带 ticketId。",
+        "ok": true,
+        "queued": [],
+        "results": [
+          {
+            "expired": false,
+            "expiresAt": "<TIME>",
+            "file": "种族与生命｜天使.txt",
+            "granted": true,
+            "holder": null,
+            "manifestDigest": null,
+            "name": "天使",
+            "queuePosition": 0,
+            "recent": null,
+            "sid": null,
+            "ticketId": "<TICKET_CREATE>",
+            "ttl": 300000
+          }
+        ]
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "created": {
+      "action": "wb_write",
+      "data": {
+        "created": true,
+        "displayId": "00-01-001-<SID_ANGEL>",
+        "file": "大肥鱼工作室/未分组/设定/种族与生命｜天使.txt",
+        "lines": [
+          1,
+          5
+        ],
+        "rev": 1,
+        "sid": "<SID_ANGEL>"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "docs": [
+      "种族与生命｜天使.txt"
+    ],
+    "finalRead": {
+      "action": "wb_read",
+      "data": {
+        "markdown": "# 天使\n简介：\n写集后的简介。\n详情：\n写集后的详情。\nAI 补充：\n整理：夹具。\n追加一小段。",
+        "ref": {
+          "displayId": "00-01-001-<SID_ANGEL>",
+          "sid": "<SID_ANGEL>"
+        },
+        "rev": 5
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "noTicket": {
+      "action": "wb_write",
+      "code": "TICKET_REQUIRED",
+      "ok": false,
+      "warnings": []
+    },
+    "released": {
+      "action": "wb_ticket",
+      "data": {
+        "action": "release",
+        "file": "种族与生命｜天使.txt",
+        "ok": true,
+        "promoted": null,
+        "released": true,
+        "waiting": 0
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "renewed": {
+      "action": "wb_ticket",
+      "data": {
+        "action": "renew",
+        "file": "种族与生命｜天使.txt",
+        "ok": true,
+        "renewals": 1,
+        "renewed": true,
+        "ttl": 600000
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "sectioned": {
+      "action": "wb_write",
+      "data": {
+        "created": false,
+        "displayId": "00-01-001-<SID_ANGEL>",
+        "file": "大肥鱼工作室/未分组/设定/种族与生命｜天使.txt",
+        "lines": [
+          1,
+          6
+        ],
+        "rev": 3,
+        "sid": "<SID_ANGEL>"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "stale": {
+      "action": "wb_write",
+      "code": "TICKET_EXPIRED",
+      "ok": false,
+      "warnings": []
+    },
+    "status0": {
+      "action": "wb_ticket",
+      "data": {
+        "action": "status",
+        "holders": [],
+        "mine": [],
+        "ok": true,
+        "waiting": []
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "statusEnd": {
+      "action": "wb_ticket",
+      "data": {
+        "action": "status",
+        "holders": [],
+        "mine": [],
+        "ok": true,
+        "waiting": []
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "updated": {
+      "action": "wb_write",
+      "data": {
+        "created": false,
+        "displayId": "00-01-001-<SID_ANGEL>",
+        "file": "大肥鱼工作室/未分组/设定/种族与生命｜天使.txt",
+        "lines": [
+          1,
+          5
+        ],
+        "rev": 2,
+        "sid": "<SID_ANGEL>"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "variant": {
+      "action": "wb_write",
+      "data": {
+        "label": "堕落天使",
+        "rev": 4,
+        "status": "draft",
+        "variantId": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "variantRejected": {
+      "action": "wb_write",
+      "data": {
+        "rev": 4,
+        "status": "rejected",
+        "updated": true,
+        "variantId": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "writeSet": {
+      "action": "wb_write",
+      "data": {
+        "created": false,
+        "displayId": "00-01-001-<SID_ANGEL>",
+        "file": "大肥鱼工作室/未分组/设定/种族与生命｜天使.txt",
+        "lines": [
+          1,
+          8
+        ],
+        "rev": 5,
+        "sid": "<SID_ANGEL>"
+      },
+      "ok": true,
+      "warnings": []
+    }
+  }
+}

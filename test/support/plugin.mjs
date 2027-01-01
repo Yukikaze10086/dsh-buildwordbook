@@ -1,4 +1,4 @@
-﻿// 测试支撑：用一个**忠实于 Cordis 语义**的假 ctx 把插件 apply 起来。
+// 测试支撑：用一个**忠实于 Cordis 语义**的假 ctx 把插件 apply 起来。
 //
 // 关键的一条（这次实机踩到的）：Cordis 里访问没有在 `inject` 声明的服务属性会**直接抛错**，
 // 诊断原文是 `cannot get property "dataDir" without inject`。所以这里的 dataDir / skills
@@ -16,13 +16,16 @@ function undeclared(name) {
   }
 }
 
-export async function bootPlugin({ dataDir, config = {}, withSkills = true, withDataDirService = false, withConnection = false, sessions = null }) {
+export async function bootPlugin({ dataDir, config = {}, withSkills = true, withDataDirService = false, withConnection = false, sessions = null, agents = null, agentPresets = null, subagents = null }) {
   // 测试默认走兼容档（两段式 warn）：这些套件验的是结构/面板契约，不是闸门；
   // 闸门本身由 r21 直接用 enforce 档验。真实安装的默认值见 index.js DEFAULT_CONFIG。
-  config = { twoPhase: 'warn', ...config }
+  // 既有回归套件多数直接调工具、不带 ticketId：测试默认走兼容档；需要验 claim-first 的套件显式传 strictTickets:true。
+  config = { twoPhase: 'warn', strictTickets: false, ...config }
   const mod = await import(pathToFileURL(path.join(ROOT, 'index.js')).href)
   const tools = new Map()
   const order = []
+  const guards = []
+  const events = new Map()
   /** 注册进来的**工厂**（宿主契约：registerProvider 收工厂） */
   const factories = []
   /** 工厂被调用后得到的 provider 对象 */
@@ -66,6 +69,10 @@ export async function bootPlugin({ dataDir, config = {}, withSkills = true, with
         tools.set(definition.name, definition)
         order.push(definition.name)
       },
+      guard(fn) {
+        guards.push(fn)
+        return () => { const index = guards.indexOf(fn); if (index >= 0) guards.splice(index, 1) }
+      },
     },
     // 未 inject 就抛错的两个服务
     get dataDir() {
@@ -74,6 +81,12 @@ export async function bootPlugin({ dataDir, config = {}, withSkills = true, with
     },
     get skills() {
       return undeclared('skills')()
+    },
+    on(name, handler) {
+      const list = events.get(name) ?? []
+      list.push(handler)
+      events.set(name, list)
+      return () => events.set(name, (events.get(name) ?? []).filter((item) => item !== handler))
     },
     inject(services, callback) {
       const scope = {}
@@ -89,12 +102,24 @@ export async function bootPlugin({ dataDir, config = {}, withSkills = true, with
       if (services.includes('sessions') && sessions) {
         Object.defineProperty(scope, 'sessions', { value: sessions, enumerable: true })
       }
+      if (services.includes('agents') && agents) {
+        Object.defineProperty(scope, 'agents', { value: agents, enumerable: true })
+      }
+      if (services.includes('agentPresets') && agentPresets) {
+        Object.defineProperty(scope, 'agentPresets', { value: agentPresets, enumerable: true })
+      }
+      if (services.includes('subagents') && subagents) {
+        Object.defineProperty(scope, 'subagents', { value: subagents, enumerable: true })
+      }
       // Cordis 只在请求的服务**全部可用**时才回调
       const available = services.every((name) => {
         if (name === 'skills') return withSkills
         if (name === 'dataDir') return withDataDirService
         if (name === 'connection') return withConnection
         if (name === 'sessions') return Boolean(sessions)
+        if (name === 'agents') return Boolean(agents)
+        if (name === 'agentPresets') return Boolean(agentPresets)
+        if (name === 'subagents') return Boolean(subagents)
         return name in scope
       })
       if (available) callback(scope)
@@ -110,12 +135,19 @@ export async function bootPlugin({ dataDir, config = {}, withSkills = true, with
     providers,
     logs,
     panelRoutes,
+    emit(name, ...args) { for (const handler of events.get(name) ?? []) handler(...args) },
+    guard(exec) { for (const fn of guards) { const denied = fn(exec); if (denied) return denied } return undefined },
     exec: (cwd, sessionId) => ({ agent: { session: { header: { id: sessionId, cwd } } } }),
-    async call(tool, args, { cwd, sessionId }) {
+    async call(tool, args, { cwd, sessionId, parentSession = null }) {
       const definition = tools.get(tool)
       if (!definition) throw new Error(`没有注册工具 ${tool}`)
-      return definition.execute(args, { agent: { session: { header: { id: sessionId, cwd } } } })
+      return definition.execute(args, {
+        agent: {
+          session: {
+            header: parentSession ? { id: sessionId, cwd, parentSession } : { id: sessionId, cwd },
+          },
+        },
+      })
     },
   }
 }
-

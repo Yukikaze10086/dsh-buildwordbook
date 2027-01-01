@@ -10,16 +10,17 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { makeWorkspace, docText } from '../support/workspace.mjs'
 import { bootPlugin } from '../support/plugin.mjs'
+import { nodeFilePort } from '../../src/infrastructure/fs/index.mjs'
 
 const ROOT = new URL('../../', import.meta.url)
 const load = (rel) => import(new URL(rel, ROOT).href)
 
-const { openStoreCached, closeAllStores } = await load('src/store/index.mjs')
-const { createContext } = await load('src/core/context.mjs')
-const dao = await load('src/store/dao.mjs')
-const { writeShareSession, findSplitFiles } = await load('src/share-split.mjs')
-const { checkedKeyOf, saveChecked, scanSources } = await load('src/panel/pipeline.mjs')
-const { scanDrafts, draftAdviceLine, OVERSIZE_BYTES } = await load('src/panel-settings.mjs')
+const { openStoreCached, closeAllStores } = await load('src/infrastructure/sqlite/index.mjs')
+const { createContext } = await load('src/application/workspace/index.mjs')
+const dao = await load('src/infrastructure/sqlite/index.mjs')
+const { writeShareSession, findSplitFiles } = await load('src/application/sources/index.mjs')
+const { checkedKeyOf, saveChecked, scanSources } = await load('src/application/workflows/index.mjs')
+const { scanDrafts, draftAdviceLine, OVERSIZE_BYTES } = await load('src/application/workflows/index.mjs')
 
 const call = (plugin, ws, name, args) => plugin.call(name, args, { cwd: ws.cwd, sessionId: ws.sessionId })
 const NOW = () => new Date().toISOString()
@@ -281,7 +282,7 @@ export const suite = {
             { kind: 'assistant-reasoning', text: 'AI 推理：这样能解释显形。', turn: 3 },
           ],
         }
-        const written = writeShareSession({ session, outDir, sourceLabel: url })
+        const written = writeShareSession({ session, outDir, sourceLabel: url }, nodeFilePort)
         t.eq(written.written.length, 2, 'W-05 一条链接产出 2 个 txt')
         const names = written.written.map((item) => path.basename(item.path))
         t.eq(names.some((name) => name.endsWith('-附件.txt')), true, 'W-05 有 -附件.txt')
@@ -292,7 +293,7 @@ export const suite = {
         t.includes(userText, '天使应该有翅膀', 'W-05 用户轮进了用户文件')
         t.includes(userText, url, 'W-05 文件头带来源链接')
 
-        const found = findSplitFiles({ outDir, url })
+        const found = findSplitFiles({ outDir, url }, nodeFilePort)
         t.eq(Object.values(found ?? {}).filter(Boolean).length, 2, 'W-05 二次扫描能认出"已经拆过"（不重复抓）')
 
         // 清单里要出现这两个文件（可勾选、可判层）

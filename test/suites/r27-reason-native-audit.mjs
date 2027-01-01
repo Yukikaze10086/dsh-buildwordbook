@@ -23,8 +23,9 @@ export const suite = {
   kind: 'new',
   batch: 'R27',
   async run(t) {
-    const { reasonQuality } = await load('src/core/reason.mjs')
-    const { auditSessionText, auditSessionFile, sessionLogPath, auditForContext, NATIVE_ACCESS_WARN_THRESHOLD } = await load('src/core/native-audit.mjs')
+    const { reasonQuality } = await load('src/domain/entries/index.mjs')
+    const { auditSessionText, auditSessionFile, sessionLogPath, auditForContext, NATIVE_ACCESS_WARN_THRESHOLD } = await load('src/application/diagnostics/index.mjs')
+const { nodeFilePort } = await load('src/infrastructure/fs/index.mjs')
 
     /* ── ① reason 质量 ─────────────────────────────────────────── */
     t.eq(reasonQuality('').thin, true, '空 reason 判薄')
@@ -42,9 +43,9 @@ export const suite = {
       features: { read: true, search: true, write: true, delete: true, append: true, export: true },
     })
     try {
-      const { contextForExec } = await load('src/core/context.mjs')
-      const { commitEntry } = await load('src/core/write.mjs')
-      const { deleteEntry } = await load('src/core/remove.mjs')
+      const { contextForExec } = await load('src/application/workspace/index.mjs')
+      const { commitEntry } = await load('src/application/entries/index.mjs')
+      const { deleteEntry } = await load('src/application/entries/index.mjs')
       const ctx = contextForExec(
         { agent: { session: { header: { id: ws.sessionId, cwd: ws.cwd } } } },
         { dataDir: ws.dataDir, cwd: ws.cwd, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', title: 'x' },
@@ -63,8 +64,8 @@ export const suite = {
 
       /* ── ② 原生访问：纯函数 ──────────────────────────────────── */
       const events = [
-        { type: 'tool/call', time: 1, data: { name: 'read', arguments: JSON.stringify({ file_path: '大肥鱼工作室/创作台/草稿/拆解/拆解-天使.md' }) } },
-        { type: 'tool/call', time: 2, data: { name: 'pwsh', arguments: JSON.stringify({ command: "Get-Content '大肥鱼工作室/成品库/世界书.html'" }) } },
+        { type: 'tool/call', time: 1, data: { name: 'read', arguments: JSON.stringify({ file_path: '大肥鱼工作室/未分组/工作区/草稿/拆解/拆解-天使.md' }) } },
+        { type: 'tool/call', time: 2, data: { name: 'pwsh', arguments: JSON.stringify({ command: "Get-Content '大肥鱼工作室/未分组/成品/世界书.html'" }) } },
         { type: 'tool/call', time: 3, data: { name: 'read', arguments: JSON.stringify({ file_path: 'D:/项目/README.md' }) } },
         { type: 'tool/call', time: 4, data: { name: 'wb_read', arguments: JSON.stringify({ sid: 'ABC123' }) } },
         // 只在 reason 文案里出现"成品库"：不是读文件，不能算
@@ -81,9 +82,9 @@ export const suite = {
 
       /* 原生**写**单独计数（缺口 1，2026-12-02）：改受管目录一次就算越权 */
       const writeEvents = [
-        { type: 'tool/call', time: 10, data: { name: 'write', arguments: JSON.stringify({ file_path: '大肥鱼工作室/创作台/设定条目/甲.txt', content: 'x' }) } },
-        { type: 'tool/call', time: 11, data: { name: 'pwsh', arguments: JSON.stringify({ command: "Set-Content '大肥鱼工作室/创作台/设定条目/乙.txt' 'y'" }) } },
-        { type: 'tool/call', time: 12, data: { name: 'read', arguments: JSON.stringify({ file_path: '大肥鱼工作室/创作台/设定条目/丙.txt' }) } },
+        { type: 'tool/call', time: 10, data: { name: 'write', arguments: JSON.stringify({ file_path: '大肥鱼工作室/未分组/设定/甲.txt', content: 'x' }) } },
+        { type: 'tool/call', time: 11, data: { name: 'pwsh', arguments: JSON.stringify({ command: "Set-Content '大肥鱼工作室/未分组/设定/乙.txt' 'y'" }) } },
+        { type: 'tool/call', time: 12, data: { name: 'read', arguments: JSON.stringify({ file_path: '大肥鱼工作室/未分组/设定/丙.txt' }) } },
       ]
       const writeAudit = auditSessionText(writeEvents.map((e) => JSON.stringify(e)).join('\n'))
       t.eq(writeAudit.managed, 3, '三次都命中受管目录')
@@ -95,7 +96,7 @@ export const suite = {
       const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-r27-'))
       const logFile = path.join(temp, 'session.v4.jsonl.zstd')
       fs.writeFileSync(logFile, zlib.zstdCompressSync(Buffer.from(lines + '\n', 'utf8')))
-      const fromFile = auditSessionFile(logFile)
+      const fromFile = auditSessionFile(logFile, nodeFilePort)
       t.eq(fromFile.managed, 2, 'zstd 会话日志也能解出来')
 
       /* sessionLogPath + 阈值 + 缓存：伪造一个 DSH_HOME */
@@ -103,19 +104,19 @@ export const suite = {
       const sessDir = path.join(fakeHome, 'sessions', '--fake--', 'sess-1')
       fs.mkdirSync(sessDir, { recursive: true })
       const many = Array.from({ length: NATIVE_ACCESS_WARN_THRESHOLD + 2 }, (_, i) =>
-        JSON.stringify({ type: 'tool/call', time: i, data: { name: 'read', arguments: JSON.stringify({ file_path: `大肥鱼工作室/创作台/草稿/拆解/${i}.md` }) } }),
+        JSON.stringify({ type: 'tool/call', time: i, data: { name: 'read', arguments: JSON.stringify({ file_path: `大肥鱼工作室/未分组/工作区/草稿/拆解/${i}.md` }) } }),
       ).join('\n')
       fs.writeFileSync(path.join(sessDir, 'session.v4.jsonl.zstd'), zlib.zstdCompressSync(Buffer.from(many + '\n', 'utf8')))
 
-      t.eq(sessionLogPath('sess-1', fakeHome)?.endsWith('session.v4.jsonl.zstd'), true, 'sessionLogPath 按 sessionId 找到日志')
+      t.eq(sessionLogPath('sess-1', fakeHome, nodeFilePort)?.endsWith('session.v4.jsonl.zstd'), true, 'sessionLogPath 按 sessionId 找到日志')
 
       const prevHome = process.env.DSH_HOME
       process.env.DSH_HOME = fakeHome
       try {
-        const hot = auditForContext({ sessionId: 'sess-1' })
+        const hot = auditForContext({ sessionId: 'sess-1', ports: { fs: nodeFilePort } })
         t.eq(hot.high, true, `命中 ${NATIVE_ACCESS_WARN_THRESHOLD + 2} 次 → 超阈值 high=true`)
         t.eq(hot.threshold, NATIVE_ACCESS_WARN_THRESHOLD, '阈值随结果回传（面板/工具都不用再写一份）')
-        const again = auditForContext({ sessionId: 'sess-1' })
+        const again = auditForContext({ sessionId: 'sess-1', ports: { fs: nodeFilePort } })
         t.eq(again.cached, true, '同一份日志第二次走缓存（不重复解压）')
         t.eq(auditForContext({}).available, false, '没有会话 id → available:false（不是报错）')
       } finally {
@@ -124,7 +125,7 @@ export const suite = {
       }
 
       /* wb_status 带上计数：没超阈值时也要有 nativeAccess 字段（agent 不用猜有没有这项） */
-      const { workspaceStatus } = await load('src/core/status.mjs')
+      const { workspaceStatus } = await load('src/application/entries/index.mjs')
       const status = workspaceStatus(ctx)
       t.eq(typeof status.nativeAccess, 'object', 'wb_status 带 nativeAccess')
       t.eq(Array.isArray(status.warnings), true, 'wb_status 带 warnings 数组')

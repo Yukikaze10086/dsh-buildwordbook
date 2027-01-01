@@ -3,9 +3,9 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { ensureWorkspaceV2 } from '../../src/workspace-layout-v2.mjs'
-import { createContext, withSubject } from '../../src/core/context.mjs'
-import { closeAllStores } from '../../src/store/index.mjs'
+import { ensureWorkspaceV2 } from '../../src/infrastructure/fs/index.mjs'
+import { createContext, withSubject } from '../../src/application/workspace/index.mjs'
+import { closeAllStores } from '../../src/infrastructure/sqlite/index.mjs'
 
 export const suite = {
   name: 'r40/布局 v2 运行时（默认组未分组 · 每组件库 · context 接线）',

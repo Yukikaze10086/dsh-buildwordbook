@@ -20,19 +20,19 @@ export const suite = {
     const ws = await makeWorkspace({ name: 'storage-gates' })
     let dbB = null
     try {
-      const logs = path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志')
+      const logs = path.join(ws.cwd, '大肥鱼工作室', '未分组', '工作区')
       fs.mkdirSync(logs, { recursive: true })
       fs.writeFileSync(
-        path.join(logs, 'features.json'),
+        ws.paths.features,
         JSON.stringify({ read: true, search: true, write: true, delete: true, append: true, export: true, graph: true, evolution: true }),
         'utf8',
       )
 
-      const { contextForExec } = await import('../../src/core/context.mjs')
-      const { commitEntry } = await import('../../src/core/write.mjs')
-      const { deleteEntry } = await import('../../src/core/remove.mjs')
-      const { linkRelation, graphStats } = await import('../../src/core/graph.mjs')
-      const { withWriteTx, openStore } = await import('../../src/store/index.mjs')
+      const { contextForExec, bindSession } = await import('../../src/application/workspace/index.mjs')
+      const { commitEntry } = await import('../../src/application/entries/index.mjs')
+      const { deleteEntry } = await import('../../src/application/entries/index.mjs')
+      const { linkRelation, graphStats } = await import('../../src/application/graph/index.mjs')
+      const { withWriteTx, openStore } = await import('../../src/infrastructure/sqlite/index.mjs')
 
       const ctxOf = (sessionId) =>
         contextForExec(
@@ -40,6 +40,8 @@ export const suite = {
           { dataDir: ws.dataDir, cwd: ws.cwd, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室' },
           { mode: 'rw' },
         )
+      bindSession(ws.dataDir, 'session-a', '00')
+      bindSession(ws.dataDir, 'session-b', '00')
       const a = ctxOf('session-a')
       /**
        * 两个会话在进程内拿到的其实是**同一条**缓存连接（openStoreCached），
@@ -84,7 +86,7 @@ export const suite = {
       t.includes(names, '并发甲', '另一会话能读到刚写入的条目')
 
       /* ── ③ 写失败不留残迹 ── */
-      const docsDir = path.join(ws.cwd, '大肥鱼工作室', '创作台', '设定条目')
+      const docsDir = path.join(ws.cwd, '大肥鱼工作室', '未分组', '设定')
       const filesBefore = fs.readdirSync(docsDir).length
       const rowsBefore = a.db.prepare('SELECT COUNT(*) AS n FROM entries').get().n
       const freshBefore = a.db.prepare('SELECT COUNT(*) AS n FROM revisions').get().n
@@ -115,8 +117,8 @@ export const suite = {
       t.eq(recreated.rev > victim.rev, true, `复活后 rev 接着涨（${victim.rev} → ${recreated.rev}）`)
       /* ── ⑤ 写租约：作用域内可重入，作用域外仍只有一个赢家（2026-12-01）── */
       {
-        const { acquireLock, withWriteLease } = await import('../../src/core/lock.mjs')
-        const { mergeEntries } = await import('../../src/core/write.mjs')
+        const { acquireLock, withWriteLease } = await import('../../src/infrastructure/fs/index.mjs')
+        const { mergeEntries } = await import('../../src/application/entries/index.mjs')
         const lockFile = path.join(a.paths.logs, '.write.lock')
 
         // 作用域外：第二个写者仍然被挡住（验收 42 / M-13 依赖的就是这条）

@@ -22,7 +22,7 @@ export const suite = {
   kind: 'new',
   batch: 'R36',
   async run(t) {
-    const { extractDocxText, detectMode } = await load('src/adapters/index.mjs')
+    const { extractDocxText, detectMode } = await load('src/infrastructure/extraction/index.mjs')
 
     const ws = await makeWorkspace({
       name: 'docx-source',
@@ -30,7 +30,7 @@ export const suite = {
       features: { read: true, search: true, write: true, export: true, validate: true },
     })
     try {
-      const inbox = path.join(ws.cwd, '大肥鱼仓库', '投递')
+      const inbox = path.join(ws.cwd, '大肥鱼仓库', '未分组', '投递')
       fs.mkdirSync(inbox, { recursive: true })
       const docxFile = path.join(inbox, '设定草稿.docx')
       fs.writeFileSync(docxFile, makeDocxBuffer(['霜城：北方有霜城，城主姓白。', '夜港：南方有夜港，港主姓墨。']))

@@ -1,0 +1,339 @@
+{
+  "description": "wb_move 全动作 + wb_delete/wb_restore + wb_groups list/create/rename/promote/archive",
+  "id": "maintenance-lifecycle",
+  "normalized": {
+    "aliasAdd": {
+      "action": "wb_write",
+      "data": {
+        "aliases": [
+          "六翼"
+        ],
+        "rev": 3,
+        "sid": "<WS0_SEED_SID_0>"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "aliasRemoved": {
+      "action": "wb_move",
+      "data": {
+        "aliases": [],
+        "displayId": "00-01-001-<WS0_SEED_SID_0>",
+        "removed": [
+          "六翼"
+        ],
+        "sid": "<WS0_SEED_SID_0>"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "badDelete": {
+      "action": "wb_delete",
+      "code": "TICKET_REQUIRED",
+      "ok": false,
+      "warnings": []
+    },
+    "checks": {
+      "batchMovedBoth": true,
+      "deleteBlockedWithoutTicket": true,
+      "groupLifecycle": true,
+      "mergeRedirectsSource": true,
+      "restoreBringsBack": true,
+      "softDeleteMovedToTrash": true
+    },
+    "deleted": {
+      "action": "wb_delete",
+      "data": {
+        "displayId": "00-01-004-<WS0_SEED_SID_3>",
+        "hard": false,
+        "movedTo": "大肥鱼工作室/未分组/工作区/回收站/未分组/<TIMESTAMP>-种族与生命｜精灵.txt",
+        "rev": 2,
+        "sid": "<WS0_SEED_SID_3>"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "groupArchive": {
+      "action": "wb_groups",
+      "data": {
+        "archived": {
+          "archivedAt": "<TIME>",
+          "gid": "01",
+          "softDeleted": 0
+        },
+        "groups": [
+          {
+            "archived": false,
+            "dir": "未分组",
+            "entries": 3,
+            "error": null,
+            "gid": "00",
+            "name": "未分组",
+            "temporary": false
+          },
+          {
+            "archived": true,
+            "dir": "第二卷",
+            "entries": 0,
+            "error": null,
+            "gid": "01",
+            "name": "北境卷",
+            "temporary": false
+          }
+        ],
+        "note": "条目软删（可 wb_restore 恢复），目录与组库保留。"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "groupCreate": {
+      "action": "wb_groups",
+      "data": {
+        "created": {
+          "dir": "第二卷",
+          "gid": "01",
+          "name": "第二卷"
+        },
+        "groups": [
+          {
+            "archived": false,
+            "dir": "未分组",
+            "entries": 3,
+            "error": null,
+            "gid": "00",
+            "name": "未分组",
+            "temporary": false
+          },
+          {
+            "archived": false,
+            "dir": "第二卷",
+            "entries": 0,
+            "error": null,
+            "gid": "01",
+            "name": "第二卷",
+            "temporary": false
+          }
+        ],
+        "note": "组已建好（注册表 + 目录 + 组库）；要写这一组，请在面板里把会话绑过去（工具不改绑定）。"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "groupPromote": {
+      "action": "wb_groups",
+      "data": {
+        "groups": [
+          {
+            "archived": false,
+            "dir": "未分组",
+            "entries": 3,
+            "error": null,
+            "gid": "00",
+            "name": "未分组",
+            "temporary": false
+          },
+          {
+            "archived": false,
+            "dir": "第二卷",
+            "entries": 0,
+            "error": null,
+            "gid": "01",
+            "name": "北境卷",
+            "temporary": false
+          }
+        ],
+        "note": "临时组已转为正式组；文件、目录与产物不变。",
+        "promoted": {
+          "changed": false,
+          "gid": "01",
+          "name": "北境卷",
+          "temporary": false
+        }
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "groupRename": {
+      "action": "wb_groups",
+      "data": {
+        "groups": [
+          {
+            "archived": false,
+            "dir": "未分组",
+            "entries": 3,
+            "error": null,
+            "gid": "00",
+            "name": "未分组",
+            "temporary": false
+          },
+          {
+            "archived": false,
+            "dir": "第二卷",
+            "entries": 0,
+            "error": null,
+            "gid": "01",
+            "name": "北境卷",
+            "temporary": false
+          }
+        ]
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "groupsList": {
+      "action": "wb_groups",
+      "data": {
+        "current": "00",
+        "groups": [
+          {
+            "archived": false,
+            "dir": "未分组",
+            "entries": 3,
+            "error": null,
+            "gid": "00",
+            "name": "未分组",
+            "temporary": false
+          }
+        ],
+        "total": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "mergePreview": {
+      "action": "wb_move",
+      "data": {
+        "baseRevRequired": 2,
+        "merged": 1,
+        "preview": true,
+        "redirectsPlanned": [
+          "龙皇"
+        ],
+        "relationsToDrop": [],
+        "relationsToMigrate": [],
+        "sidRedirectsPlanned": [
+          {
+            "fromSid": "<WS0_SEED_SID_2>",
+            "toSid": "<WS0_SEED_SID_1>"
+          }
+        ],
+        "sources": [
+          {
+            "file": "种族与生命｜龙皇.txt",
+            "name": "龙皇",
+            "rev": 2,
+            "sid": "<WS0_SEED_SID_2>"
+          }
+        ],
+        "target": {
+          "file": "组织与势力｜恶魔.txt",
+          "name": "恶魔",
+          "rev": 2,
+          "sid": "<WS0_SEED_SID_1>"
+        }
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "merged": {
+      "action": "wb_move",
+      "data": {
+        "merged": 1,
+        "redirects": [
+          "龙皇"
+        ],
+        "relationsDropped": [],
+        "relationsMigrated": [],
+        "sidRedirects": [
+          {
+            "fromSid": "<WS0_SEED_SID_2>",
+            "toSid": "<WS0_SEED_SID_1>"
+          }
+        ]
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "moved": {
+      "action": "wb_move",
+      "data": {
+        "created": false,
+        "displayId": "00-01-001-<WS0_SEED_SID_0>",
+        "file": "种族与生命｜炽天使.txt",
+        "rev": 2,
+        "sid": "<WS0_SEED_SID_0>"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "movedBatch": {
+      "action": "wb_move",
+      "data": {
+        "atomic": true,
+        "batchId": "<BATCH_ID>",
+        "failed": [],
+        "moved": [
+          {
+            "file": "组织与势力｜恶魔.txt",
+            "rev": 2,
+            "sid": "<WS0_SEED_SID_1>"
+          },
+          {
+            "file": "种族与生命｜龙皇.txt",
+            "rev": 2,
+            "sid": "<WS0_SEED_SID_2>"
+          }
+        ],
+        "rolledBack": false,
+        "total": 2
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "readRestored": {
+      "action": "wb_read",
+      "data": {
+        "markdown": "# 精灵\n简介：精灵的简介。\n详情：森林的详情。",
+        "ref": {
+          "displayId": "00-01-004-<WS0_SEED_SID_3>",
+          "sid": "<WS0_SEED_SID_3>"
+        },
+        "rev": 2
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "restored": {
+      "action": "wb_restore",
+      "data": {
+        "displayId": "00-01-004-<WS0_SEED_SID_3>",
+        "file": "种族与生命｜精灵.txt",
+        "relationsRestored": 0,
+        "restoredFrom": "大肥鱼工作室/未分组/工作区/回收站/未分组/<TIMESTAMP>-种族与生命｜精灵.txt",
+        "rev": 3,
+        "sid": "<WS0_SEED_SID_3>"
+      },
+      "ok": true,
+      "warnings": [
+        "RELATIONS_LOST"
+      ]
+    },
+    "state": {
+      "docsAfterDelete": [
+        "种族与生命｜炽天使.txt",
+        "组织与势力｜恶魔.txt"
+      ],
+      "docsAfterRestore": [
+        "种族与生命｜炽天使.txt",
+        "种族与生命｜精灵.txt",
+        "组织与势力｜恶魔.txt"
+      ],
+      "groupDirAfterArchive": true,
+      "groupDirCreated": true,
+      "trashAfterDelete": [
+        "<TIMESTAMP>-种族与生命｜龙皇.txt",
+        "<TIMESTAMP>-种族与生命｜精灵.txt"
+      ]
+    }
+  }
+}

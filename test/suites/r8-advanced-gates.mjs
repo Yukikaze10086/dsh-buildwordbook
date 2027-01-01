@@ -24,21 +24,21 @@ export const suite = {
   async run(t) {
     const ws = await makeWorkspace({ name: 'advanced-gates' })
     try {
-      const logs = path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志')
+      const logs = path.join(ws.cwd, '大肥鱼工作室', '未分组', '工作区')
       fs.mkdirSync(logs, { recursive: true })
       fs.writeFileSync(
-        path.join(logs, 'features.json'),
+        ws.paths.features,
         JSON.stringify({ read: true, search: true, write: true, delete: true, append: true, export: true, mindmap: true, graph: true, evolution: true, validate: true }),
         'utf8',
       )
 
-      const { contextForExec } = await load('src/core/context.mjs')
-      const { commitEntry } = await load('src/core/write.mjs')
-      const { deleteEntry, restoreEntry } = await load('src/core/remove.mjs')
-      const { linkRelation, unlinkRelation, queryGraph, graphStats, recomputeMentions } = await load('src/core/graph.mjs')
-      const { revisionHistory, revisionDetail, evolutionTimeline } = await load('src/core/evolution.mjs')
-      const { reconcile } = await load('src/core/reconcile.mjs')
-      const { exportGraphHtml } = await load('src/core/export.mjs')
+      const { contextForExec } = await load('src/application/workspace/index.mjs')
+      const { commitEntry } = await load('src/application/entries/index.mjs')
+      const { deleteEntry, restoreEntry } = await load('src/application/entries/index.mjs')
+      const { linkRelation, unlinkRelation, queryGraph, graphStats, recomputeMentions } = await load('src/application/graph/index.mjs')
+      const { revisionHistory, revisionDetail, evolutionTimeline } = await load('src/application/entries/index.mjs')
+      const { reconcile } = await load('src/application/entries/index.mjs')
+      const { exportGraphHtml } = await load('src/application/export/index.mjs')
 
       const at = (cwd = ws.cwd, sessionId = ws.sessionId) => ({ agent: { session: { header: { id: sessionId, cwd } } } })
       const ctx = contextForExec(at(), { dataDir: ws.dataDir, cwd: ws.cwd, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室' }, { mode: 'rw' })
@@ -88,7 +88,7 @@ export const suite = {
       /* ── ② 设定时间线 ── */
       const timelineName = `大事记${Date.now() % 100000}`
       const r1 = commitEntry(ctx, { action: 'create', target: { category: 'history', name: timelineName }, markdown: docText(timelineName, '第一稿。'), reason: '建' })
-      const { getEntryBySid } = await import('../../src/store/dao.mjs')
+      const { getEntryBySid } = await import('../../src/infrastructure/sqlite/index.mjs')
       let rev = getEntryBySid(ctx.db, r1.sid).current_rev
       for (const text of ['第二稿。', '第三稿。']) {
         const updated = commitEntry(ctx, { action: 'update', target: { sid: r1.sid }, baseRev: rev, markdown: docText(timelineName, text), reason: `改到${text}` })
@@ -131,11 +131,11 @@ export const suite = {
       t.eq(conflicts, 1, `另一个被 REV_CONFLICT 挡住（冲突 ${conflicts}）`)
 
       // 跨组同名：不同组各建同名条目，互不覆盖
-      const { createGroup } = await load('src/core/groups.mjs')
+      const { createGroup } = await load('src/application/workspace/index.mjs')
       t.ok(typeof createGroup === 'function', 'createGroup 可用')
 
       // txt ↔ 索引对账：手工改 txt 后 reconcile 能发现并回填
-      const docsDir = path.join(ws.cwd, '大肥鱼工作室', '创作台', '设定条目')
+      const docsDir = path.join(ws.cwd, '大肥鱼工作室', '未分组', '设定')
       const targetFile = fs.readdirSync(docsDir).find((name) => name.includes('乙'))
       t.ok(Boolean(targetFile), '能找到乙的 txt 文件')
       const abs = path.join(docsDir, targetFile)

@@ -16,10 +16,9 @@ export const suite = {
   async run(t) {
     const ws = await makeWorkspace({ name: 'action-matrix' })
     try {
-      const logs = path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志')
-      fs.mkdirSync(logs, { recursive: true })
+      fs.mkdirSync(path.dirname(ws.paths.features), { recursive: true })
       fs.writeFileSync(
-        path.join(logs, 'features.json'),
+        ws.paths.features,
         JSON.stringify({ read: true, search: true, write: true, delete: true, append: true, export: true, mindmap: true, graph: true, evolution: true, validate: true }),
         'utf8',
       )
@@ -220,7 +219,7 @@ export const suite = {
 
       /* ── 导出：三种格式 ── */
       for (const format of ['html', 'json', 'markdown']) {
-        await ok(`wb_export_book{${format}}`, 'wb_export_book', { format, outDir: '大肥鱼工作室/成品' })
+        await ok(`wb_export_book{${format}}`, 'wb_export_book', { format, outDir: '大肥鱼工作室/未分组/成品' })
       }
       for (const format of ['html', 'md', 'json']) {
         await ok(`wb_export_mindmap{${format}}`, 'wb_export_mindmap', { format })
@@ -240,7 +239,7 @@ export const suite = {
        * 动作本身仍然可用 —— 这里两种形态都点灯，覆盖不减。
        */
       await expectCode('wb_lineage{all} 整读台账被门禁拦', 'wb_lineage', { action: 'all' }, 'NEEDS_KEY')
-      await ok('wb_lineage{导出}', 'wb_lineage', { out: '大肥鱼工作室/成品库/演变时间线.md', all: true })
+      await ok('wb_lineage{导出}', 'wb_lineage', { out: '大肥鱼工作室/未分组/成品/演变时间线.md', all: true })
 
       /* ── wb_validate 三种用法 ── */
       await ok('wb_validate{chapter}', 'wb_validate', { scope: 'chapter' })
@@ -249,7 +248,7 @@ export const suite = {
 
       /* ── wb_sources ── */
       await ok('wb_sources{list}', 'wb_sources', { action: 'list' })
-      await ok('wb_sources{check}', 'wb_sources', { action: 'check', path: '大肥鱼仓库/投递/不存在.txt' })
+      await ok('wb_sources{check}', 'wb_sources', { action: 'check', path: '大肥鱼仓库/未分组/投递/不存在.txt' })
     } finally {
       ws.cleanup()
     }

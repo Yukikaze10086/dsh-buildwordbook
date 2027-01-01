@@ -1,4 +1,4 @@
-// 全工具冒烟（常驻）：19 个主名，**逐个真调一次**（旧名别名已于 2026-11-30 摘除）。
+// 全工具冒烟（常驻）：20 个主名，**逐个真调一次**（旧名别名已于 2026-11-30 摘除）。
 //
 // 为什么需要这个套件：矩阵 v2 之后工具数量翻倍，单元测试各自覆盖片段，
 // 但"有没有哪个工具连调都调不通"需要一条总闸。这里不验语义细节（那些在各自套件里），
@@ -9,7 +9,7 @@ import { makeWorkspace, docText } from '../support/workspace.mjs'
 import { bootPlugin } from '../support/plugin.mjs'
 
 export const suite = {
-  name: 'r4/全工具冒烟（19 主名）',
+  name: 'r4/全工具冒烟（20 主名）',
   layer: 'tools',
   kind: 'new',
   batch: 'R4',
@@ -17,10 +17,10 @@ export const suite = {
     const ws = await makeWorkspace({ name: 'smoke-matrix' })
     try {
       // 打开全部能力，否则测到的是 FEATURE_DISABLED
-      const logs = path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志')
+      const logs = path.join(ws.cwd, '大肥鱼工作室', '未分组', '工作区')
       fs.mkdirSync(logs, { recursive: true })
       fs.writeFileSync(
-        path.join(logs, 'features.json'),
+        ws.paths.features,
         JSON.stringify({ read: true, search: true, write: true, delete: true, append: true, export: true, mindmap: true, graph: true, evolution: true, validate: true }),
         'utf8',
       )
@@ -34,6 +34,8 @@ export const suite = {
       t.eq(status.ok, true, 'wb_status 可调用')
       const listBefore = await call('wb_list', {})
       t.eq(listBefore.ok, true, 'wb_list 可调用（空书也回得出来）')
+      const ticketStatus = await call('wb_ticket', { action: 'status' })
+      t.eq(ticketStatus.ok, true, 'wb_ticket{status} 可调用')
 
       /* ── 草稿 ── */
       const draftWrite = await call('wb_draft_write', { name: '冒烟-拆解', text: '# 拆解\n- 甲\n- 乙' })
@@ -71,7 +73,7 @@ export const suite = {
       t.eq(groupsCreate.ok, true, 'wb_groups{create} 可调用')
       const sourcesList = await call('wb_sources', { action: 'list' })
       t.eq(sourcesList.ok, true, 'wb_sources{list} 可调用')
-      const sourcesCheck = await call('wb_sources', { action: 'check', path: '大肥鱼仓库/投递/不存在.txt' })
+      const sourcesCheck = await call('wb_sources', { action: 'check', path: '大肥鱼仓库/未分组/投递/不存在.txt' })
       t.eq(sourcesCheck.data.found, false, 'wb_sources{check} 对未知路径回 found:false')
 
       const bBrief = await call('wb_read', { detail: 'brief', sid: b.data.sid })
@@ -89,7 +91,7 @@ export const suite = {
       t.eq(graphOut.ok, true, 'wb_export_graph{export} 可调用')
       const mindmap = await call('wb_export_mindmap', { format: 'html' })
       t.eq(mindmap.ok, true, 'wb_export_mindmap 可调用')
-      const book = await call('wb_export_book', { format: 'html', outDir: '大肥鱼工作室/成品' })
+      const book = await call('wb_export_book', { format: 'html', outDir: '大肥鱼工作室/未分组/成品' })
       t.eq(book.ok, true, 'wb_export_book 可调用')
       const validate = await call('wb_validate', { scope: 'chapter' })
       t.eq(validate.ok, true, 'wb_validate 可调用')

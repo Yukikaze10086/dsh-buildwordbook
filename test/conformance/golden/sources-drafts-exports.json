@@ -1,0 +1,436 @@
+{
+  "description": "wb_sources 全动作 + wb_draft_write/read + wb_export_book/wb_export_mindmap（含越界拒绝）",
+  "id": "sources-drafts-exports",
+  "normalized": {
+    "bookHtml": {
+      "action": "wb_export_book",
+      "data": {
+        "bytes": 27418,
+        "entries": 2,
+        "path": "大肥鱼工作室/未分组/成品/世界书.html"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "bookJson": {
+      "action": "wb_export_book",
+      "data": {
+        "bytes": 3224,
+        "entries": 2,
+        "path": "大肥鱼工作室/未分组/成品/世界书.json",
+        "store": {
+          "bytes": 184320,
+          "entries": 2,
+          "file": "设定条目.db",
+          "group": "00",
+          "path": "大肥鱼工作室/未分组/成品/_store/设定条目.db"
+        }
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "bookMd": {
+      "action": "wb_export_book",
+      "data": {
+        "bytes": 65,
+        "entries": 2,
+        "path": "大肥鱼工作室/未分组/成品/世界书.md"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "checks": {
+      "allFiveMindmapsExist": true,
+      "outsideWriteBlocked": true,
+      "validBookExportsExist": true
+    },
+    "declarations": {
+      "action": "wb_sources",
+      "data": {
+        "file": "大肥鱼工作室/未分组/工作区/声明意图.json",
+        "items": [
+          {
+            "authority": "provisional",
+            "confirmation": null,
+            "createdAt": "<TIME>",
+            "evidence": {
+              "manifestDigest": "1cd341ec",
+              "sourceRole": "user-material"
+            },
+            "from": 1,
+            "id": "<DECL_ID>",
+            "intent": "assertion",
+            "note": "确认前两行来自作者",
+            "origin": "author",
+            "path": "大肥鱼仓库/未分组/投递/稿.txt",
+            "reason": "记录来源声明意图",
+            "scope": "global",
+            "supersedes": null,
+            "target": null,
+            "to": 2
+          }
+        ],
+        "note": "这是 EX-01 声明意图台账（origin/intent/authority/scope）；工具只记 provisional 等未确认状态，confirmed 需用户裁决。",
+        "ok": true,
+        "total": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "declared": {
+      "action": "wb_sources",
+      "data": {
+        "declared": {
+          "authority": "provisional",
+          "confirmation": null,
+          "createdAt": "<TIME>",
+          "evidence": {
+            "manifestDigest": "1cd341ec",
+            "sourceRole": "user-material"
+          },
+          "from": 1,
+          "id": "<DECL_ID>",
+          "intent": "assertion",
+          "note": "确认前两行来自作者",
+          "origin": "author",
+          "path": "大肥鱼仓库/未分组/投递/稿.txt",
+          "reason": "记录来源声明意图",
+          "scope": "global",
+          "supersedes": null,
+          "target": null,
+          "to": 2
+        },
+        "note": "声明意图已记录为未确认元数据；不写 canon，confirmed 只能由用户确认。",
+        "ok": true,
+        "total": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "draftAppend": {
+      "action": "wb_draft_write",
+      "data": {
+        "bytes": 80,
+        "existed": true,
+        "file": "大肥鱼工作室/未分组/工作区/草稿/拆解/拆解-天使.md",
+        "mode": "append",
+        "name": "拆解-天使",
+        "reason": "追加拆解后半段",
+        "spans": 2
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "draftByEntity": {
+      "action": "wb_draft_read",
+      "data": {
+        "drafts": [
+          {
+            "chars": 38,
+            "file": "大肥鱼工作室/未分组/工作区/草稿/拆解/拆解-天使.md",
+            "name": "拆解-天使",
+            "spans": 1,
+            "text": "### 天使\n来源：大肥鱼仓库/未分组/投递/稿.txt#1-5\n完整拆解。",
+            "truncated": false
+          }
+        ],
+        "entity": "天使",
+        "total": 1,
+        "totalChars": 38,
+        "truncated": false
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "draftByName": {
+      "action": "wb_draft_read",
+      "data": {
+        "bytes": 80,
+        "chars": 38,
+        "file": "大肥鱼工作室/未分组/工作区/草稿/拆解/拆解-天使.md",
+        "name": "拆解-天使",
+        "nextRange": null,
+        "range": "1-3",
+        "text": "### 天使\n来源：大肥鱼仓库/未分组/投递/稿.txt#1-5\n完整拆解。",
+        "truncated": false
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "draftCreate": {
+      "action": "wb_draft_write",
+      "data": {
+        "bytes": 80,
+        "existed": false,
+        "file": "大肥鱼工作室/未分组/工作区/草稿/拆解/拆解-天使.md",
+        "mode": "create",
+        "name": "拆解-天使",
+        "reason": "拆解来源前两行",
+        "spans": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "draftList": {
+      "action": "wb_draft_read",
+      "data": {
+        "files": [
+          {
+            "at": "<TIME>",
+            "bytes": 80,
+            "file": "大肥鱼工作室/未分组/工作区/草稿/拆解/拆解-天使.md",
+            "name": "拆解-天使"
+          }
+        ],
+        "total": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "draftReplace": {
+      "action": "wb_draft_write",
+      "data": {
+        "bytes": 80,
+        "existed": true,
+        "file": "大肥鱼工作室/未分组/工作区/草稿/拆解/拆解-天使.md",
+        "mode": "replace",
+        "name": "拆解-天使",
+        "reason": "合并覆盖整段来源",
+        "spans": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "mindmaps": {
+      "freemind": {
+        "action": "wb_export_mindmap",
+        "data": {
+          "bytes": 227,
+          "edges": 2,
+          "nodes": 3,
+          "path": "大肥鱼工作室/未分组/成品/世界书思维导图.mm"
+        },
+        "fileExists": true,
+        "ok": true,
+        "warnings": []
+      },
+      "html": {
+        "action": "wb_export_mindmap",
+        "data": {
+          "bytes": 3193,
+          "edges": 2,
+          "nodes": 3,
+          "path": "大肥鱼工作室/未分组/成品/世界书思维导图.html"
+        },
+        "fileExists": true,
+        "ok": true,
+        "warnings": []
+      },
+      "json": {
+        "action": "wb_export_mindmap",
+        "data": {
+          "bytes": 645,
+          "edges": 2,
+          "nodes": 3,
+          "path": "大肥鱼工作室/未分组/成品/世界书思维导图.json"
+        },
+        "fileExists": true,
+        "ok": true,
+        "warnings": []
+      },
+      "md": {
+        "action": "wb_export_mindmap",
+        "data": {
+          "bytes": 205,
+          "edges": 2,
+          "nodes": 3,
+          "path": "大肥鱼工作室/未分组/成品/世界书思维导图.md"
+        },
+        "fileExists": true,
+        "ok": true,
+        "warnings": []
+      },
+      "mermaid": {
+        "action": "wb_export_mindmap",
+        "data": {
+          "bytes": 83,
+          "edges": 2,
+          "nodes": 3,
+          "path": "大肥鱼工作室/未分组/成品/世界书思维导图.mmd"
+        },
+        "fileExists": true,
+        "ok": true,
+        "warnings": []
+      }
+    },
+    "outside": {
+      "action": "wb_export_book",
+      "code": "INVALID_NAME",
+      "data": {
+        "given": "大肥鱼工作室/未分组/设定",
+        "results": "大肥鱼工作室/未分组/成品"
+      },
+      "ok": false,
+      "warnings": []
+    },
+    "panelWrites": [
+      {
+        "created": true,
+        "ok": true,
+        "rev": 1,
+        "sid": "<SID>",
+        "warnings": [
+          "TWO_PHASE_OK"
+        ]
+      },
+      {
+        "created": true,
+        "ok": true,
+        "rev": 1,
+        "sid": "<SID>",
+        "warnings": [
+          "TWO_PHASE_OK"
+        ]
+      }
+    ],
+    "relabeled": {
+      "action": "wb_sources",
+      "data": {
+        "audit": {
+          "actor": "tool:wb_sources",
+          "at": "<TIME>",
+          "newRole": "assistant-restate",
+          "oldRole": "user-material",
+          "path": "大肥鱼仓库/未分组/投递/稿.txt",
+          "reason": "来源角色判据修正（导出完成后执行，避免改变已确认来源的用户原文层）"
+        },
+        "auditFile": "大肥鱼工作室/未分组/工作区/来源角色修正记录.jsonl",
+        "changed": true,
+        "ok": true,
+        "oldRole": "user-material",
+        "path": "大肥鱼仓库/未分组/投递/稿.txt",
+        "role": "assistant-restate"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "scan": {
+      "confirmOk": true,
+      "confirmed": 1,
+      "inventoryEntries": 1,
+      "ok": true
+    },
+    "sourcesCheck": {
+      "action": "wb_sources",
+      "data": {
+        "counts": {
+          "files": 1,
+          "fresh": 0,
+          "historical": 1,
+          "urls": 0
+        },
+        "found": true,
+        "ok": true,
+        "source": {
+          "bytes": null,
+          "firstSeenAt": "<TIME>",
+          "group": "00",
+          "kind": "file",
+          "label": "稿.txt",
+          "lastSeenAt": "<TIME>",
+          "path": "大肥鱼仓库/未分组/投递/稿.txt",
+          "role": "user-material",
+          "size": null,
+          "status": "historical",
+          "times": 1,
+          "url": null
+        }
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "sourcesList": {
+      "action": "wb_sources",
+      "data": {
+        "counts": {
+          "files": 1,
+          "fresh": 0,
+          "historical": 1,
+          "urls": 0
+        },
+        "hasManifest": true,
+        "hint": null,
+        "ok": true,
+        "sources": [
+          {
+            "bytes": null,
+            "firstSeenAt": "<TIME>",
+            "group": "00",
+            "kind": "file",
+            "label": "稿.txt",
+            "lastSeenAt": "<TIME>",
+            "path": "大肥鱼仓库/未分组/投递/稿.txt",
+            "role": "user-material",
+            "size": null,
+            "status": "historical",
+            "times": 1,
+            "url": null
+          }
+        ],
+        "total": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "sourcesText": {
+      "action": "wb_sources",
+      "data": {
+        "chars": 20,
+        "file": "大肥鱼仓库/未分组/投递/稿.txt",
+        "kind": "text",
+        "nextRange": null,
+        "ok": true,
+        "path": "大肥鱼仓库/未分组/投递/稿.txt",
+        "range": "1-3",
+        "text": "第一行\n第二行\n第三行",
+        "totalLines": 6,
+        "truncated": false
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "state": {
+      "bookFiles": [
+        [
+          "世界书.json",
+          true
+        ],
+        [
+          "世界书.html",
+          true
+        ],
+        [
+          "世界书.md",
+          true
+        ]
+      ],
+      "docs": [
+        "种族与生命｜天使.txt",
+        "种族与生命｜精灵.txt"
+      ],
+      "draftFileExists": true,
+      "outsideRejected": true,
+      "products": [
+        "_store",
+        "世界书.html",
+        "世界书.json",
+        "世界书.md",
+        "世界书思维导图.html",
+        "世界书思维导图.json",
+        "世界书思维导图.md",
+        "世界书思维导图.mm",
+        "世界书思维导图.mmd"
+      ]
+    }
+  }
+}

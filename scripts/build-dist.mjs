@@ -48,7 +48,7 @@ export function buildDist({ quiet = false } = {}) {
   const wrapped = []
   let entryExports = []
   for (const [rel, source] of modules) {
-    let body = source
+    let body = source.replace(/^#![^\n]*\r?\n/, '')
     const requireLines = []
     const exportMap = new Map()
 

@@ -10,7 +10,7 @@ import {
   ensureWorkspaceV2,
   groupDirsV2,
   isReservedGroupDir,
-} from '../../src/workspace-layout-v2.mjs'
+} from '../../src/infrastructure/fs/index.mjs'
 
 export const suite = {
   name: 'r38/布局 v2（默认组也建文件夹 · 输入输出同构）',

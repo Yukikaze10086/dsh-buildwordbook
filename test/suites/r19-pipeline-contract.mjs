@@ -1,15 +1,16 @@
 // 投料流水线契约守卫（P3-20 定性之后，2026-11-27）。
 //
 // 一次面板点击要穿过三处表：别名表（PIPELINE_ALIASES）→ 实现（pipeline.mjs）→
-// 服务端分发（src/server/index.mjs 的内联三元链）。任何一处改名都会在用户机器上
+// 服务端分发（src/interface/panel/index.mjs 的内联三元链）。任何一处改名都会在用户机器上
 // 表现成"按钮没反应"，而其余测试全绿。这里只做静态守卫，不跑流水线：
 //   ① 别名表的每个值都有真实实现（函数存在）；
 //   ② 动作表的每个名字 coreActionOf() 都认；
 //   ③ 退役表与动作表不相交（一个动作不能既退役又可用）；
 //   ④ 旧动作只能翻译到现行动作上，否则等于映射到空气。
-import * as pipeline from '../../src/panel/pipeline.mjs'
-import * as panelSettings from '../../src/panel-settings.mjs'
-import { PANEL_ACTIONS, PIPELINE_ALIASES, coreActionOf } from '../../src/server/panel-legacy.mjs'
+import * as pipeline from '../../src/application/workflows/index.mjs'
+import * as panelSettings from '../../src/application/workflows/index.mjs'
+import * as delegate from '../../src/infrastructure/host/index.mjs'
+import { PANEL_ACTIONS, PIPELINE_ALIASES, coreActionOf } from '../../src/interface/panel/index.mjs'
 
 /** 别名表的值（动作名）→ 真正接手的实现，与 index.mjs 的分发链同源。 */
 const PIPELINE_IMPLS = {
@@ -26,9 +27,12 @@ const PIPELINE_IMPLS = {
   pipeline: { mod: 'pipeline', fns: ['pipelineStatus'] },
   // settings 两个方向都在 panel-settings：带 patch 走 save，不带走 load
   settings: { mod: 'panelSettings', fns: ['loadPanelSettings', 'savePanelSettings'] },
+  // 2026-12-15：面板 Host 发言（2.2.0）
+  delegate: { mod: 'delegate', fns: ['delegateStart'] },
+  delegate_cancel: { mod: 'delegate', fns: ['delegateCancel'] },
 }
 
-const MODULES = { pipeline, panelSettings }
+const MODULES = { pipeline, panelSettings, delegate }
 const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key)
 
 export const suite = {
@@ -61,5 +65,4 @@ export const suite = {
     t.ok(true, '2.0 的退役表与旧动作映射已移除')
   },
 }
-
 

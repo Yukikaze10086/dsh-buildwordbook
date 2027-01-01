@@ -11,11 +11,13 @@
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { assertProxyAllowed, classifyProxyCall } from '../../src/core/proxy-guard.mjs'
-import { FAILURES_BEFORE_KEY, isLookupCall } from '../../src/core/unlock.mjs'
-import { invokeTool } from '../../src/tools/impl.mjs'
+import { assertProxyAllowed, classifyProxyCall } from '../../src/application/experts/index.mjs'
+import { FAILURES_BEFORE_KEY, isLookupCall } from '../../src/application/apply/index.mjs'
+import { invokeTool } from '../../src/interface/tools/index.mjs'
 import { bootPlugin } from '../support/plugin.mjs'
+import { nodeFilePort, nodeHashPort } from '../../src/infrastructure/fs/index.mjs'
 import { makeWorkspace } from '../support/workspace.mjs'
+import { bindSession } from '../../src/application/workspace/index.mjs'
 
 const BS = String.fromCharCode(92)
 const ABS = ['C:', 'Users', 'alice', '工作区', '设定条目', 'a.txt'].join(BS)
@@ -34,9 +36,9 @@ export const suite = {
       [{ tool: 'wb_read', args: { detail: 'full', name: '某条', category: 'species' } }, false, '按名字+分类读切片不拦'],
       [{ tool: 'wb_brief', args: { scene: '某人求药' } }, false, 'brief 传场景不拦'],
       [{ tool: 'wb_export_graph', args: { action: 'query', sid: '00-01-000-ABC123' } }, false, '图谱按 sid 查邻居不拦'],
-      [{ tool: 'wb_sources', args: { action: 'check', path: '大肥鱼仓库/投递/稿子.txt' } }, false, '投递侧来源路径不拦（这是合法入口）'],
-      [{ tool: 'wb_export_book', args: { format: 'html', outDir: '大肥鱼工作室/成品' } }, false, '产出目录落在 成品/ 不拦'],
-      [{ tool: 'wb_write', args: { markdown: '用户原文：' + String.fromCharCode(10) + '大肥鱼仓库/投递/稿子.txt#1-9' } }, false, '正文里的来源路径不拦'],
+      [{ tool: 'wb_sources', args: { action: 'check', path: '大肥鱼仓库/未分组/投递/稿子.txt' } }, false, '投递侧来源路径不拦（这是合法入口）'],
+      [{ tool: 'wb_export_book', args: { format: 'html', outDir: '大肥鱼工作室/未分组/成品' } }, false, '产出目录落在 成品/ 不拦'],
+      [{ tool: 'wb_write', args: { markdown: '用户原文：' + String.fromCharCode(10) + '大肥鱼仓库/未分组/投递/稿子.txt#1-9' } }, false, '正文里的来源路径不拦'],
       [{ tool: 'wb_list', args: { limit: 500 } }, false, 'limit 500 是看目录，不算整读'],
       [{ tool: 'wb_search', args: { q: '天使' } }, false, '普通关键词不拦'],
       [{ tool: 'wb_sources', args: { action: 'check', path: ABS } }, true, '绝对路径要拦'],
@@ -52,10 +54,13 @@ export const suite = {
     }
 
     /* ── 门禁：没钥匙就拒，且拒得让人知道怎么挣 ──────────── */
-    const ws = await makeWorkspace({ docs: [{ file: '条目.txt', text: '# 条目' + String.fromCharCode(10) + '简介：x。' + String.fromCharCode(10) + '详情：y。' + String.fromCharCode(10) + '用户原文：' + String.fromCharCode(10) + '大肥鱼仓库/投递/稿子.txt' + String.fromCharCode(10) }] })
+    const ws = await makeWorkspace({ docs: [{ file: '条目.txt', text: '# 条目' + String.fromCharCode(10) + '简介：x。' + String.fromCharCode(10) + '详情：y。' + String.fromCharCode(10) + '用户原文：' + String.fromCharCode(10) + '大肥鱼仓库/未分组/投递/稿子.txt' + String.fromCharCode(10) }] })
     const plugin = await bootPlugin({ dataDir: ws.dataDir })
     try {
-      const where = (sessionId) => ({ cwd: ws.cwd, sessionId })
+      const where = (sessionId) => {
+        bindSession(ws.dataDir, sessionId, '00')
+        return { cwd: ws.cwd, sessionId }
+      }
 
       /* 面板/脚本（无 exec）不受门禁影响 —— 那是人在操作，没有「传参失败自我修正」。 */
       const panelData = await invokeTool(ws.context, 'wb_sources', { action: 'check', path: ABS })
@@ -156,13 +161,13 @@ export const suite = {
             '简介：x。' + String.fromCharCode(10) +
             '详情：y。' + String.fromCharCode(10) +
             '用户原文：' + String.fromCharCode(10) +
-            '大肥鱼仓库/投递/稿子.txt' + String.fromCharCode(10),
+            '大肥鱼仓库/未分组/投递/稿子.txt' + String.fromCharCode(10),
         },
       ],
       features: { read: true, search: true, write: true, export: true, validate: true },
     })
     // 清单里只确认「别的.txt」→ 条目引用的「稿子.txt」判成 unknown → V9 → 导出必被拒
-    const manifestFile = path.join(ws2.cwd, '大肥鱼工作室', '创作台', '工作日志', '来源清单.json')
+    const manifestFile = path.join(ws2.cwd, '大肥鱼工作室', '未分组', '工作区', '来源清单.json')
     fs.mkdirSync(path.dirname(manifestFile), { recursive: true })
     fs.writeFileSync(
       manifestFile,
@@ -171,7 +176,7 @@ export const suite = {
           version: 1,
           generatedAt: new Date().toISOString(),
           cwd: ws2.cwd,
-          sources: [{ path: '大肥鱼仓库/投递/别的.txt', role: 'user-material', confirmed: true, group: '00', kind: 'file', fingerprint: null, label: '别的.txt', url: null }],
+          sources: [{ path: '大肥鱼仓库/未分组/投递/别的.txt', role: 'user-material', confirmed: true, group: '00', kind: 'file', fingerprint: null, label: '别的.txt', url: null }],
         },
         null,
         2,
@@ -188,14 +193,15 @@ export const suite = {
       }
     }
     try {
+      bindSession(ws2.dataDir, 's-export', '00')
       const at = { cwd: ws2.cwd, sessionId: 's-export' }
-      const refused1 = await plugin2.call('wb_export_book', { format: 'html', outDir: '大肥鱼工作室/成品' }, at)
+      const refused1 = await plugin2.call('wb_export_book', { format: 'html', outDir: '大肥鱼工作室/未分组/成品' }, at)
       t.eq(refused1.ok, false, '内容校验不过时导出被拒（这本身是正确行为）')
       t.eq(refused1.code, 'INVALID_CONTENT', '导出被拒的理由是 INVALID_CONTENT')
       // 回执层只在「解锁了」或「有失败计数」时才挂 unlock 段 —— 不出现就是"一次都没计"
       t.eq(refused1.data?.unlock ?? null, null, '导出失败**不该**计入传参查询失败（第 1 次，回执无 unlock 段）')
 
-      const refused2 = await plugin2.call('wb_export_mindmap', { format: 'html', out: '大肥鱼工作室/成品' }, at)
+      const refused2 = await plugin2.call('wb_export_mindmap', { format: 'html', out: '大肥鱼工作室/未分组/成品' }, at)
       t.eq(refused2.ok, false, '导图同样被内容校验拒')
       t.eq(refused2.data?.unlock ?? null, null, '导出失败**不该**计入传参查询失败（第 2 次）')
       const afterExports = readUnlock().subjects?.['s-export'] ?? null
@@ -229,11 +235,11 @@ export const suite = {
      *
      * 这里先单测判定（L1/L2/L3 用构造的 unlock.json 精确控制），再验一条真实链路。
      */
-    const { probeLevelOf, probeVerdict, isWriteIntent, describeLevel } = await import('../../src/core/probe.mjs')
+    const { probeLevelOf, probeVerdict, isWriteIntent, describeLevel } = await import('../../src/application/diagnostics/index.mjs')
     const probeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'wb-probe-'))
     const writeUnlock = (failures, key = null) =>
       fs.writeFileSync(path.join(probeDir, 'unlock.json'), JSON.stringify({ version: 1, subjects: { 's-probe': { failures, key } } }), 'utf8')
-    const probeCtx = { sessionId: 's-probe', config: { dataDir: probeDir } }
+    const probeCtx = { sessionId: 's-probe', config: { dataDir: probeDir }, ports: { fs: nodeFilePort, hash: nodeHashPort } }
     const fail = (n) => ({ at: new Date().toISOString(), tool: 'wb_read', code: 'NOT_FOUND', message: 'x'.repeat(2), n })
     try {
       writeUnlock([])
@@ -252,8 +258,8 @@ export const suite = {
       t.eq(withKey.unlocked, true, '并标记 unlocked=true（回执据此写 UNLOCK_USED）')
 
       /* 判定矩阵 */
-      const txtKind = [{ kind: 'managed-path', value: '大肥鱼工作室/创作台/设定条目/某条.txt' }]
-      const dbKind = [{ kind: 'managed-path', value: '大肥鱼工作室/创作台/设定条目.db' }]
+      const txtKind = [{ kind: 'managed-path', value: '大肥鱼工作室/未分组/设定/某条.txt' }]
+      const dbKind = [{ kind: 'managed-path', value: '大肥鱼工作室/未分组/设定.db' }]
       const exeKind = [{ kind: 'absolute-path', value: 'C:/Windows/system32/drivers/etc/hosts' }]
       const bulkKind = [{ kind: 'bulk-dump', value: '5000' }]
 
@@ -288,8 +294,9 @@ export const suite = {
         const seed = (failures) =>
           fs.writeFileSync(path.join(dir3, 'unlock.json'), JSON.stringify({ version: 1, subjects: { 's-live': { failures, key: null } } }), 'utf8')
         seed([fail(1)])
+        bindSession(ws3.dataDir, 's-live', '00')
         const at3 = { cwd: ws3.cwd, sessionId: 's-live' }
-        const l2read = await plugin3.call('wb_sources', { action: 'check', path: '大肥鱼工作室/创作台/设定条目/某条.txt' }, at3)
+        const l2read = await plugin3.call('wb_sources', { action: 'check', path: '大肥鱼工作室/未分组/设定/某条.txt' }, at3)
         t.eq(l2read.ok, true, 'L2 真实链路：.txt 只读核对被放行（不再 NEEDS_KEY）')
         t.eq(codeOf(l2read.warnings).includes('PROBE_RELAXED'), true, '放行同时留一条 PROBE_RELAXED 痕迹')
 
@@ -306,7 +313,7 @@ export const suite = {
 
         const writeBypass = await plugin3.call(
           'wb_write',
-          { action: 'update', sid: 'ABC123', baseRev: 1, markdown: '# x', reason: 'x', fileName: '大肥鱼工作室/创作台/设定条目/a.txt' },
+          { action: 'update', sid: 'ABC123', baseRev: 1, markdown: '# x', reason: 'x', fileName: '大肥鱼工作室/未分组/设定/a.txt' },
           at3,
         )
         t.eq(writeBypass.code, 'NEEDS_KEY', '底线：写意图 + 受管路径 → 仍是 NEEDS_KEY')

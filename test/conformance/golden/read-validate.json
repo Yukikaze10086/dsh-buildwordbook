@@ -1,0 +1,576 @@
+{
+  "description": "只读面：wb_list/wb_search/wb_read/wb_lineage/wb_status/wb_validate",
+  "id": "read-validate",
+  "normalized": {
+    "entities": {
+      "action": "wb_lineage",
+      "data": {
+        "entities": [
+          {
+            "aliasRecords": [],
+            "aliases": [],
+            "anchorSid": "<WS0_SEED_SID_0>",
+            "category": "species",
+            "disambiguationCandidates": [],
+            "displayId": "00-01-001-<WS0_SEED_SID_0>",
+            "entityId": "<WS0_SEED_SID_0>",
+            "entityType": "species",
+            "evidenceRefs": [],
+            "name": "天使",
+            "preferredLabel": "天使",
+            "redirectTo": null,
+            "redirectedSids": [],
+            "relatedEntities": [],
+            "resolutionStatus": "confirmed",
+            "sameNameCandidates": [],
+            "scope": {
+              "groupId": "00",
+              "pageId": null
+            }
+          },
+          {
+            "aliasRecords": [],
+            "aliases": [],
+            "anchorSid": "<WS0_SEED_SID_1>",
+            "category": "species",
+            "disambiguationCandidates": [],
+            "displayId": "00-01-002-<WS0_SEED_SID_1>",
+            "entityId": "<WS0_SEED_SID_1>",
+            "entityType": "species",
+            "evidenceRefs": [],
+            "name": "恶魔",
+            "preferredLabel": "恶魔",
+            "redirectTo": null,
+            "redirectedSids": [],
+            "relatedEntities": [],
+            "resolutionStatus": "confirmed",
+            "sameNameCandidates": [],
+            "scope": {
+              "groupId": "00",
+              "pageId": null
+            }
+          }
+        ],
+        "ok": true,
+        "total": 2
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "history": {
+      "action": "wb_lineage",
+      "data": {
+        "entry": {
+          "displayId": "00-01-001-<WS0_SEED_SID_0>",
+          "name": "天使",
+          "sid": "<WS0_SEED_SID_0>"
+        },
+        "revisions": [
+          {
+            "action": "write",
+            "actor": "user",
+            "afterChars": 24,
+            "at": "<TIME>",
+            "beforeChars": 0,
+            "field": null,
+            "reason": "conformance 夹具种子条目",
+            "rev": 1
+          }
+        ],
+        "total": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "lineageAllOut": {
+      "action": "wb_lineage",
+      "data": {
+        "bytes": 719,
+        "path": "大肥鱼工作室/未分组/成品/演变时间线.md"
+      },
+      "ok": true,
+      "outputExists": true,
+      "timelineCount": 4,
+      "warnings": []
+    },
+    "list": {
+      "action": "wb_list",
+      "data": {
+        "categories": [
+          {
+            "category": "01",
+            "children": 0,
+            "count": 2,
+            "deleted": 0,
+            "entries": [
+              {
+                "brief": "有翼的天使。",
+                "children": 0,
+                "deleted": false,
+                "displayId": "00-01-001-<WS0_SEED_SID_0>",
+                "file": "种族与生命｜天使.txt",
+                "name": "天使",
+                "rev": 1,
+                "sid": "<WS0_SEED_SID_0>"
+              },
+              {
+                "brief": "深渊的恶魔。",
+                "children": 0,
+                "deleted": false,
+                "displayId": "00-01-002-<WS0_SEED_SID_1>",
+                "file": "种族与生命｜恶魔.txt",
+                "name": "恶魔",
+                "rev": 1,
+                "sid": "<WS0_SEED_SID_1>"
+              }
+            ]
+          }
+        ],
+        "children": 0,
+        "group": "00",
+        "hasEntries": true,
+        "total": 2
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "listDeleted": {
+      "action": "wb_list",
+      "data": {
+        "categories": [
+          {
+            "category": "01",
+            "children": 0,
+            "count": 2,
+            "deleted": 0,
+            "entries": [
+              {
+                "brief": "有翼的天使。",
+                "children": 0,
+                "deleted": false,
+                "displayId": "00-01-001-<WS0_SEED_SID_0>",
+                "file": "种族与生命｜天使.txt",
+                "name": "天使",
+                "rev": 1,
+                "sid": "<WS0_SEED_SID_0>"
+              },
+              {
+                "brief": "深渊的恶魔。",
+                "children": 0,
+                "deleted": false,
+                "displayId": "00-01-002-<WS0_SEED_SID_1>",
+                "file": "种族与生命｜恶魔.txt",
+                "name": "恶魔",
+                "rev": 1,
+                "sid": "<WS0_SEED_SID_1>"
+              }
+            ]
+          }
+        ],
+        "children": 0,
+        "group": "00",
+        "hasEntries": true,
+        "total": 2
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "readBrief": {
+      "action": "wb_read",
+      "data": {
+        "category": {
+          "id": "species",
+          "name": "种族与生命"
+        },
+        "children_count": 0,
+        "has_children": false,
+        "markdown": "简介：有翼的天使。",
+        "provenance": {
+          "file": "大肥鱼工作室/未分组/设定/种族与生命｜天使.txt",
+          "lines": [
+            1,
+            3
+          ],
+          "mtime_ms": "<TIME>",
+          "nextRange": null,
+          "size": 62,
+          "total": 9,
+          "truncated": false
+        },
+        "ref": {
+          "displayId": "00-01-001-<WS0_SEED_SID_0>",
+          "sid": "<WS0_SEED_SID_0>"
+        },
+        "rev": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "readChildren": {
+      "action": "wb_read",
+      "data": {
+        "children": [],
+        "has_children": false,
+        "markdown": "<!-- 天使 · 大肥鱼工作室/未分组/设定/种族与生命｜天使.txt:1-3 · rev 1 · 0/24 字 -->\n# 天使 · 子条目 0 个",
+        "provenance": {
+          "file": "大肥鱼工作室/未分组/设定/种族与生命｜天使.txt",
+          "lines": [
+            1,
+            3
+          ],
+          "total": 24,
+          "truncated": false
+        },
+        "ref": {
+          "displayId": "00-01-001-<WS0_SEED_SID_0>",
+          "sid": "<WS0_SEED_SID_0>"
+        },
+        "rev": 1
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "readFull": {
+      "action": "wb_read",
+      "data": {
+        "category": {
+          "id": "species",
+          "name": "种族与生命"
+        },
+        "children_count": 0,
+        "has_children": false,
+        "markdown": "# 天使\n简介：有翼的天使。\n详情：来自天界。",
+        "provenance": {
+          "file": "大肥鱼工作室/未分组/设定/种族与生命｜天使.txt",
+          "lines": [
+            1,
+            3
+          ],
+          "mtime_ms": "<TIME>",
+          "nextRange": null,
+          "size": 62,
+          "total": 23,
+          "truncated": false
+        },
+        "ref": {
+          "displayId": "00-01-001-<WS0_SEED_SID_0>",
+          "sid": "<WS0_SEED_SID_0>"
+        },
+        "rev": 1,
+        "watermark": "<!-- 天使 · 大肥鱼工作室/未分组/设定/种族与生命｜天使.txt:1-3 · rev 1 · 23/23 字 -->"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "revision": {
+      "action": "wb_lineage",
+      "data": {
+        "entry": {
+          "displayId": "00-01-001-<WS0_SEED_SID_0>",
+          "name": "天使",
+          "sid": "<WS0_SEED_SID_0>"
+        },
+        "revision": {
+          "action": "write",
+          "actor": "user",
+          "after": "# 天使\n简介：有翼的天使。\n详情：来自天界。\n",
+          "at": "<TIME>",
+          "before": "",
+          "field": null,
+          "reason": "conformance 夹具种子条目",
+          "rev": 1
+        }
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "searchContent": {
+      "action": "wb_search",
+      "data": {
+        "hits": [
+          {
+            "category": "species",
+            "field": "名称",
+            "file": "种族与生命｜天使.txt",
+            "focusLine": 1,
+            "lines": [
+              1,
+              3
+            ],
+            "name": "天使",
+            "rev": 1,
+            "sectionPath": "",
+            "sid": "<WS0_SEED_SID_0>",
+            "snippet": "天使"
+          },
+          {
+            "category": "species",
+            "field": "简介",
+            "file": "种族与生命｜天使.txt",
+            "focusLine": 2,
+            "lines": [
+              1,
+              3
+            ],
+            "name": "天使",
+            "rev": 1,
+            "sectionPath": "",
+            "sid": "<WS0_SEED_SID_0>",
+            "snippet": "有翼的天使。"
+          }
+        ],
+        "mode": "content",
+        "returned": 2,
+        "total": 2,
+        "truncated": false
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "searchIndex": {
+      "action": "wb_search",
+      "data": {
+        "mode": "index",
+        "returned": 2,
+        "rows": [
+          {
+            "_file": "种族与生命｜天使.txt",
+            "brief": "有翼的天使。",
+            "category": "species",
+            "displayId": "00-01-001-<WS0_SEED_SID_0>",
+            "hasChildren": false,
+            "name": "天使",
+            "rev": 1,
+            "sectionPath": "",
+            "sid": "<WS0_SEED_SID_0>"
+          },
+          {
+            "_file": "种族与生命｜恶魔.txt",
+            "brief": "深渊的恶魔。",
+            "category": "species",
+            "displayId": "00-01-002-<WS0_SEED_SID_1>",
+            "hasChildren": false,
+            "name": "恶魔",
+            "rev": 1,
+            "sectionPath": "",
+            "sid": "<WS0_SEED_SID_1>"
+          }
+        ],
+        "total": 2
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "status": {
+      "action": "wb_status",
+      "data": {
+        "allowed": [
+          "read",
+          "search",
+          "write",
+          "delete",
+          "append",
+          "export",
+          "mindmap",
+          "graph",
+          "evolution",
+          "validate"
+        ],
+        "counts": {
+          "all": 2,
+          "entries": 2
+        },
+        "features": {
+          "append": true,
+          "delete": true,
+          "evolution": true,
+          "export": true,
+          "graph": true,
+          "mindmap": true,
+          "read": true,
+          "search": true,
+          "validate": true,
+          "write": true
+        },
+        "group": "00",
+        "groups": [
+          {
+            "archived": false,
+            "dir": "未分组",
+            "entries": 2,
+            "gid": "00",
+            "name": "未分组"
+          }
+        ],
+        "panel": {
+          "entry": "source",
+          "error": null,
+          "path": "/api/worldbook",
+          "registered": true,
+          "service": "connection.fetch"
+        },
+        "precheck": {
+          "checked": 0,
+          "errors": [
+            "还没有已确认来源清单。"
+          ],
+          "hasManifest": false,
+          "ok": false,
+          "warnings": []
+        },
+        "products": {
+          "book": false,
+          "graph": false,
+          "mindmap": false
+        },
+        "structure": {
+          "lostAt": null,
+          "state": "ok"
+        }
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "timeline": {
+      "action": "wb_lineage",
+      "data": {
+        "basis": {
+          "entries": 1,
+          "inferred": 1,
+          "revisions": 1,
+          "sourceEvents": 1,
+          "variants": 0
+        },
+        "ref": {
+          "displayId": "00-01-001-<WS0_SEED_SID_0>",
+          "sid": "<WS0_SEED_SID_0>"
+        },
+        "timeline": [
+          {
+            "at": "<TIME>",
+            "confidence": "inferred",
+            "entry": {
+              "name": "天使",
+              "sid": "<WS0_SEED_SID_0>"
+            },
+            "source": "来源引用（文件 · 种族与生命｜天使.txt）",
+            "stage": "萌发",
+            "text": ""
+          },
+          {
+            "at": "<TIME>",
+            "confidence": "exact",
+            "entry": {
+              "name": "天使",
+              "sid": "<WS0_SEED_SID_0>"
+            },
+            "field": null,
+            "source": "台账 rev 1（user/write）",
+            "stage": "定型",
+            "text": "conformance 夹具种子条目"
+          }
+        ]
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "validateCandidate": {
+      "action": "wb_validate",
+      "data": {
+        "candidate": {
+          "errors": [
+            "种族与生命｜天使.txt：条目名不一致 —— 文件里是「# 候选天使」，文件名最后一段是「天使」。两者必须完全一致。"
+          ],
+          "ok": false,
+          "warnings": []
+        },
+        "deterministic": {
+          "errors": 1,
+          "ok": false,
+          "warnings": 1
+        },
+        "ref": {
+          "displayId": "00-01-001-<WS0_SEED_SID_0>",
+          "file": "大肥鱼工作室/未分组/设定/种族与生命｜天使.txt",
+          "name": "天使",
+          "sid": "<WS0_SEED_SID_0>"
+        },
+        "report": "条目文档校验：2 篇，通过 0 篇，0 篇结构错误，2 篇引用错误\n✗ 种族与生命｜天使.txt：条目「天使」没有任何「用户原文：」定位符 —— 每条设定都要能指回它从哪来（V8）。\n⚠ 种族与生命｜天使.txt：还没有已确认的来源清单，无法判定引用所属层 —— 先点「扫描并生成清单」再复核。",
+        "scope": "entry",
+        "style": {
+          "errors": [],
+          "version": 1,
+          "warnings": []
+        }
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "validateChapter": {
+      "action": "wb_validate",
+      "conflicts": [
+        {
+          "code": "SCAN_ERROR",
+          "entry": null
+        },
+        {
+          "code": "SCAN_ERROR",
+          "entry": null
+        },
+        {
+          "code": "SCAN_WARNING",
+          "entry": null
+        },
+        {
+          "code": "SCAN_WARNING",
+          "entry": null
+        }
+      ],
+      "data": {
+        "consistency": {
+          "changed": [],
+          "details": [],
+          "drift": 0,
+          "errors": [],
+          "leftovers": [],
+          "missing": [],
+          "supported": true
+        },
+        "deterministic": {
+          "byCategory": {
+            "artifact": 0,
+            "geography": 0,
+            "history": 0,
+            "organization": 0,
+            "other": 0,
+            "species": 0,
+            "world": 0
+          },
+          "children": 0,
+          "duplicates": 0,
+          "entries": 0,
+          "files": 2,
+          "ok": false,
+          "reference": 2,
+          "structural": 0,
+          "unclassified": 0
+        },
+        "fidelity": {
+          "entries": 0,
+          "missing": 0,
+          "points": 0
+        },
+        "report": "条目文档校验：2 篇，通过 0 篇，0 篇结构错误，2 篇引用错误\n✗ 种族与生命｜天使.txt：条目「天使」没有任何「用户原文：」定位符 —— 每条设定都要能指回它从哪来（V8）。\n✗ 种族与生命｜恶魔.txt：条目「恶魔」没有任何「用户原文：」定位符 —— 每条设定都要能指回它从哪来（V8）。\n⚠ 种族与生命｜天使.txt：还没有已确认的来源清单，无法判定引用所属层 —— 先点「扫描并生成清单」再复核。\n⚠ 种族与生命｜恶魔.txt：还没有已确认的来源清单，无法判定引用所属层 —— 先点「扫描并生成清单」再复核。",
+        "scope": "chapter",
+        "style": {
+          "errors": [],
+          "version": 1,
+          "warnings": []
+        }
+      },
+      "ok": true,
+      "warnings": [],
+      "workOrderCount": 2
+    }
+  }
+}

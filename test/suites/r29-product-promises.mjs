@@ -28,10 +28,10 @@ export const suite = {
       features: { read: true, search: true, write: true, delete: true, append: true, export: true },
     })
     try {
-      const { contextForExec } = await load('src/core/context.mjs')
-      const { commitEntry } = await load('src/core/write.mjs')
-      const { invokeTool } = await load('src/tools/impl.mjs')
-      const { closeAllStores } = await load('src/store/index.mjs')
+      const { contextForExec, bindSession } = await load('src/application/workspace/index.mjs')
+      const { commitEntry } = await load('src/application/entries/index.mjs')
+      const { invokeTool } = await load('src/interface/tools/index.mjs')
+      const { closeAllStores } = await load('src/infrastructure/sqlite/index.mjs')
       const makeCtx = (sid) =>
         contextForExec(
           { agent: { session: { header: { id: sid, cwd: ws.cwd } } } },
@@ -39,6 +39,7 @@ export const suite = {
           { mode: 'rw' },
         )
 
+      bindSession(ws.dataDir, 'drop-db', '00')
       const ctx1 = makeCtx('drop-db')
       const made = commitEntry(ctx1, {
         action: 'create',
@@ -93,22 +94,22 @@ export const suite = {
     // 而 integrity_check 照样 ok。现在走 VACUUM INTO，这里用"台账条数"把它钉住。
     const ws9 = await makeWorkspace({ name: 'r29-snapshot', docs: [], features: { write: true, append: true, export: true } })
     try {
-      const { readEntry } = await load('src/core/read.mjs')
-      const { appendText } = await load('src/core/append.mjs')
-      const { exportWorldbook } = await load('src/core/export.mjs')
-      const { STORE_FILE_NAME } = await load('src/workspace-layout.mjs')
+      const { readEntry } = await load('src/application/entries/index.mjs')
+      const { appendText } = await load('src/application/entries/index.mjs')
+      const { exportWorldbook } = await load('src/application/export/index.mjs')
+      const { STORE_SNAPSHOT_FILE_NAME } = await load('src/infrastructure/fs/index.mjs')
       const { DatabaseSync } = await import('node:sqlite')
       const ctx = ws9.context
       fs.writeFileSync(
         path.join(ctx.paths.docs, '种族与生命｜快照.txt'),
-        '# 快照\n简介：一。\n详情：二。\n用户原文：\n大肥鱼仓库/投递/稿子.txt\n> 原文。\n',
+        '# 快照\n简介：一。\n详情：二。\n用户原文：\n大肥鱼仓库/未分组/投递/稿子.txt\n> 原文。\n',
         'utf8',
       )
       const row = readEntry(ctx, { name: '快照', category: 'species' })
       appendText(ctx, { sid: row.ref.sid, markdown: '追加一。', reason: '追加一' })
       appendText(ctx, { sid: row.ref.sid, markdown: '追加二。', reason: '追加二' })
-      exportWorldbook(ctx, { format: 'json', outDir: '大肥鱼工作室/成品库' })
-      const snap = path.join(ctx.paths.results, '_store', STORE_FILE_NAME)
+      exportWorldbook(ctx, { format: 'json', outDir: '大肥鱼工作室/未分组/成品' })
+      const snap = path.join(ctx.paths.results, '_store', STORE_SNAPSHOT_FILE_NAME)
       t.eq(fs.existsSync(snap), true, 'I9 导出时落了一份本组库快照')
       const mainCount = Number(ctx.db.prepare('SELECT COUNT(*) AS n FROM revisions').get().n)
       const snapDb = new DatabaseSync(snap)
@@ -123,16 +124,16 @@ export const suite = {
     /* ── 缺口 4：零 token 链路的 import 白名单 ──────────────────── */
     // 这些模块参与「扫描 → 确认 → 任务书 → 校验 → 导出」，全程必须本地完成。
     const TOKEN_FREE = [
-      'src/panel/pipeline.mjs',
-      'src/panel/manifest-sources.mjs',
-      'src/panel-settings.mjs',
-      'src/core/export.mjs',
-      'src/core/validate.mjs',
-      'src/core/status.mjs',
-      'src/core/sources.mjs',
-      'src/shortdoc.mjs',
-      'src/mindmap.mjs',
-      'src/docs-to-worldbook.mjs',
+      'src/application/workflows/index.mjs',
+      'src/application/workflows/index.mjs',
+      'src/application/workflows/index.mjs',
+      'src/application/export/index.mjs',
+      'src/application/entries/index.mjs',
+      'src/application/entries/index.mjs',
+      'src/application/sources/index.mjs',
+      'src/infrastructure/fs/index.mjs',
+      'src/application/export/index.mjs',
+      'src/application/export/index.mjs',
     ]
     const BANNED = [
       [/from\s+['"](?:node:)?https?(?!-)/, 'http/https 模块'],

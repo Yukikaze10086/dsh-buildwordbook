@@ -1,0 +1,354 @@
+{
+  "description": "wb_graph_link 全动作 + wb_export_graph 全动作 + wb_brief（关系注入）",
+  "id": "graph-and-brief",
+  "normalized": {
+    "briefTight": {
+      "action": "wb_brief",
+      "data": {
+        "budgetTokens": 20,
+        "dropped": {
+          "briefs": 2,
+          "edges": 1,
+          "nodes": 1
+        },
+        "edges": [],
+        "nodes": [
+          {
+            "authority": "confirmed",
+            "brief": "深渊的恶魔。",
+            "continuation": {
+              "detail": "full",
+              "displayId": "00-01-002-<WS0_SEED_SID_1>",
+              "sid": "<WS0_SEED_SID_1>",
+              "tool": "wb_read"
+            },
+            "displayId": "00-01-002-<WS0_SEED_SID_1>",
+            "file": "种族与生命｜恶魔.txt",
+            "name": "恶魔",
+            "reasons": {
+              "aliasHits": 0,
+              "aliases": [],
+              "bigramHits": 1,
+              "graphNeighbor": 2,
+              "literalName": 1,
+              "profileSignals": [
+                "category:species+1"
+              ],
+              "taskProfile": 1,
+              "termHits": 0
+            },
+            "rev": 1,
+            "score": 12,
+            "sid": "<WS0_SEED_SID_1>",
+            "truncated": true,
+            "warnings": [],
+            "why": "scene"
+          }
+        ],
+        "text": "[00-01-002-<WS0_SEED_SID_1>] 恶魔｜深渊的恶魔。",
+        "tokens": 14
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "briefWithEdge": {
+      "action": "wb_brief",
+      "data": {
+        "budgetTokens": 800,
+        "dropped": {
+          "briefs": 0,
+          "edges": 0,
+          "nodes": 0
+        },
+        "edges": [
+          {
+            "core": "aligns",
+            "from": "天使",
+            "label": "同伴",
+            "to": "恶魔"
+          }
+        ],
+        "nodes": [
+          {
+            "authority": "confirmed",
+            "brief": "有翼的天使。",
+            "displayId": "00-01-001-<WS0_SEED_SID_0>",
+            "file": "种族与生命｜天使.txt",
+            "name": "天使",
+            "reasons": {
+              "aliasHits": 0,
+              "aliases": [],
+              "bigramHits": 0,
+              "graphNeighbor": 0,
+              "literalName": 0,
+              "profileSignals": [
+                "category:species+1"
+              ],
+              "taskProfile": 1,
+              "termHits": 0
+            },
+            "rev": 1,
+            "score": 2,
+            "sid": "<WS0_SEED_SID_0>",
+            "truncated": false,
+            "warnings": [],
+            "why": "name"
+          },
+          {
+            "authority": "confirmed",
+            "brief": "深渊的恶魔。",
+            "displayId": "00-01-002-<WS0_SEED_SID_1>",
+            "file": "种族与生命｜恶魔.txt",
+            "name": "恶魔",
+            "reasons": {
+              "aliasHits": 0,
+              "aliases": [],
+              "bigramHits": 0,
+              "graphNeighbor": 2,
+              "literalName": 0,
+              "profileSignals": [
+                "category:species+1"
+              ],
+              "taskProfile": 1,
+              "termHits": 0
+            },
+            "rev": 1,
+            "score": 3,
+            "sid": "<WS0_SEED_SID_1>",
+            "truncated": false,
+            "warnings": [],
+            "why": "neighbor"
+          }
+        ],
+        "search": {
+          "audience": "author",
+          "cache": {
+            "extractor": "entries-outline-v1",
+            "hit": false,
+            "version": "mod02-search-cache-v2"
+          },
+          "explainable": true,
+          "factors": [
+            "literal-name",
+            "terms",
+            "aliases",
+            "chinese-bigrams",
+            "graph-neighbors",
+            "taskProfile:worldbuilding",
+            "audience:author"
+          ],
+          "mode": "hybrid",
+          "scope": "global",
+          "storyTime": null,
+          "taskProfile": "worldbuilding"
+        },
+        "text": "[00-01-001-<WS0_SEED_SID_0>] 天使｜有翼的天使。\n[00-01-002-<WS0_SEED_SID_1>] 恶魔｜深渊的恶魔。\n",
+        "tokens": 39
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "checks": {
+      "briefHasRelation": true,
+      "briefTrimsUnderBudget": true,
+      "graphHtmlExists": true,
+      "linkVisible": true,
+      "rebuildMentions": true,
+      "unlinkRemoved": true,
+      "unlinkRequiresLabel": true
+    },
+    "exportGraph": {
+      "action": "wb_export_graph",
+      "data": {
+        "bytes": 885,
+        "edges": 1,
+        "nodes": 2,
+        "path": "大肥鱼工作室/未分组/成品/知识图谱.html"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "linked": {
+      "action": "wb_graph_link",
+      "data": {
+        "core": "aligns",
+        "label": "同伴",
+        "source": "天使",
+        "symmetric": true,
+        "target": "恶魔"
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "query1": {
+      "action": "wb_export_graph",
+      "data": {
+        "depth": 1,
+        "edges": [
+          {
+            "core": "aligns",
+            "direction": "both",
+            "label": "同伴",
+            "origin": "agent",
+            "reason": "同属天界阵营",
+            "source": "天使",
+            "target": "恶魔"
+          }
+        ],
+        "nodes": [
+          {
+            "brief": "有翼的天使。",
+            "category": "species",
+            "displayId": "00-01-001-<WS0_SEED_SID_0>",
+            "name": "天使",
+            "sid": "<WS0_SEED_SID_0>"
+          },
+          {
+            "brief": "深渊的恶魔。",
+            "category": "species",
+            "displayId": "00-01-002-<WS0_SEED_SID_1>",
+            "name": "恶魔",
+            "sid": "<WS0_SEED_SID_1>"
+          }
+        ],
+        "root": {
+          "displayId": "00-01-001-<WS0_SEED_SID_0>",
+          "name": "天使",
+          "sid": "<WS0_SEED_SID_0>"
+        },
+        "truncated": false
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "query2": {
+      "action": "wb_export_graph",
+      "data": {
+        "depth": 2,
+        "edges": [
+          {
+            "core": "aligns",
+            "direction": "both",
+            "label": "同伴",
+            "origin": "agent",
+            "reason": "同属天界阵营",
+            "source": "天使",
+            "target": "恶魔"
+          }
+        ],
+        "nodes": [
+          {
+            "brief": "有翼的天使。",
+            "category": "species",
+            "displayId": "00-01-001-<WS0_SEED_SID_0>",
+            "name": "天使",
+            "sid": "<WS0_SEED_SID_0>"
+          },
+          {
+            "brief": "深渊的恶魔。",
+            "category": "species",
+            "displayId": "00-01-002-<WS0_SEED_SID_1>",
+            "name": "恶魔",
+            "sid": "<WS0_SEED_SID_1>"
+          }
+        ],
+        "root": {
+          "displayId": "00-01-001-<WS0_SEED_SID_0>",
+          "name": "天使",
+          "sid": "<WS0_SEED_SID_0>"
+        },
+        "truncated": false
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "rebuilt": {
+      "action": "wb_graph_link",
+      "data": {
+        "entries": 2,
+        "inserted": 0,
+        "removed": 0,
+        "skippedShortNames": 0
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "stats1": {
+      "action": "wb_export_graph",
+      "data": {
+        "byCore": {
+          "aligns": 1,
+          "capable-of": 0,
+          "causes": 0,
+          "depends-on": 0,
+          "derives-from": 0,
+          "equivalent": 0,
+          "influences": 0,
+          "instance-of": 0,
+          "kind-of": 0,
+          "locates": 0,
+          "mentions": 0,
+          "opposes": 0,
+          "part-of": 0,
+          "precedes": 0,
+          "similar-to": 0,
+          "used-for": 0
+        },
+        "edges": 1,
+        "nodes": 2
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "stats2": {
+      "action": "wb_export_graph",
+      "data": {
+        "byCore": {
+          "aligns": 0,
+          "capable-of": 0,
+          "causes": 0,
+          "depends-on": 0,
+          "derives-from": 0,
+          "equivalent": 0,
+          "influences": 0,
+          "instance-of": 0,
+          "kind-of": 0,
+          "locates": 0,
+          "mentions": 0,
+          "opposes": 0,
+          "part-of": 0,
+          "precedes": 0,
+          "similar-to": 0,
+          "used-for": 0
+        },
+        "edges": 0,
+        "nodes": 2
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "unlinkMissingLabel": {
+      "action": "wb_graph_link",
+      "data": {
+        "existing": [
+          {
+            "core": "aligns",
+            "label": "同伴"
+          }
+        ],
+        "hint": "这条关系存在，但 label 不同（现有：同伴）。带上 label 再删。",
+        "removed": 0
+      },
+      "ok": true,
+      "warnings": []
+    },
+    "unlinked": {
+      "action": "wb_graph_link",
+      "data": {
+        "removed": 1
+      },
+      "ok": true,
+      "warnings": []
+    }
+  }
+}

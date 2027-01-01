@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { ensureSchema, SCHEMA_VERSION } from '../../src/store/schema.mjs'
+import { ensureSchema, SCHEMA_VERSION } from '../../src/infrastructure/sqlite/index.mjs'
 
 export const suite = {
   name: 'r9/库结构 v4 → v5 迁移（rev 改成每条目独立）',

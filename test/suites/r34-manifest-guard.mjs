@@ -21,12 +21,12 @@ export const suite = {
   async run(t) {
     const ws = await makeWorkspace({ name: 'manifest-guard' })
     try {
-      const pipeline = await load('src/panel/pipeline.mjs')
-      const { validateWorldbook } = await load('src/core/validate.mjs')
+      const pipeline = await load('src/application/workflows/index.mjs')
+      const { validateWorldbook } = await load('src/application/entries/index.mjs')
       const logs = ws.paths.logs
       fs.mkdirSync(logs, { recursive: true })
 
-      const inbox = path.join(ws.cwd, '大肥鱼仓库', '投递')
+      const inbox = path.join(ws.cwd, '大肥鱼仓库', '未分组', '投递')
       fs.mkdirSync(inbox, { recursive: true })
       const kept = path.join(inbox, '被引用.txt')
       const other = path.join(inbox, '另一条.txt')
@@ -40,7 +40,7 @@ export const suite = {
           version: 1,
           generatedAt: new Date().toISOString(),
           cwd: ws.cwd,
-          sources: [{ path: '大肥鱼仓库/投递/另一条.txt', role: 'user-material', confirmed: true, group: '00', kind: 'file' }],
+          sources: [{ path: '大肥鱼仓库/未分组/投递/另一条.txt', role: 'user-material', confirmed: true, group: '00', kind: 'file' }],
         }),
         'utf8',
       )
@@ -72,7 +72,7 @@ export const suite = {
       fs.mkdirSync(docsDir, { recursive: true })
       fs.writeFileSync(
         path.join(docsDir, '世界观｜世界｜霜城.txt'),
-        ['# 霜城', '', '简介：北方的一座城。', '', '详情：城主姓白。', '', '用户原文：', '大肥鱼仓库/投递/被引用.txt#1-3', ''].join('\n'),
+        ['# 霜城', '', '简介：北方的一座城。', '', '详情：城主姓白。', '', '用户原文：', '大肥鱼仓库/未分组/投递/被引用.txt#1-3', ''].join('\n'),
         'utf8',
       )
 

@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "note": "D2 严格门禁：未在这张表里的 skip 一律失败；过期条目不匹配、并在 CI 输出中提示。",
+  "waivers": [
+    {
+      "id": "r2-real-sample-migration",
+      "suite": "r2/验收44-迁移脚本",
+      "label": "真实样本迁移",
+      "reason": "需要 WB_SAMPLE_WORKSPACE 指向真实 2.0 工作区；G0 未提供样本，发布前补齐或复评",
+      "owner": "项目负责人",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "id": "r3-real-screenshots",
+      "suite": "r3/发布形态-包与市场元信息",
+      "label": "screenshots.json",
+      "reason": "screenshots.json 为 PENDING，需真实宿主/浏览器截图；G6 前补齐并关闭",
+      "owner": "项目负责人",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "id": "r68-symlink-boundary",
+      "suite": "r68/安全硬边界（来源读取 · action 权限 · 冻结 relabel · ZIP）",
+      "label": "符号链接越界用例",
+      "reason": "当前 Windows 环境无创建符号链接权限；发布前换受控环境或 junction 等价负向证据补齐",
+      "owner": "项目负责人",
+      "expiresAt": "2027-03-31"
+    },
+    {
+      "id": "r7-share-split-fixture",
+      "suite": "r7/真实语料管线（扫描→确认→三种任务书→写→导出→校验→门禁）",
+      "label": "这批语料里没有分享拆解产物，跳过角色判层",
+      "reason": "夹具缺少分享拆解产物；G0 后补夹具或保持显式豁免",
+      "owner": "项目负责人",
+      "expiresAt": "2027-03-31"
+    }
+  ]
+}

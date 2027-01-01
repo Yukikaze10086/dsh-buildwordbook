@@ -7,6 +7,7 @@
 // 于是 title / 渲染选项 / json 尾换行 / 扫描结果键位四处漂移 —— 单测红了，重生成也修不好。
 // 现在两边共用 test/support/golden-build.mjs：想漂也漂不了。
 import fs from 'node:fs'
+import '../../src/bootstrap.mjs'
 import path from 'node:path'
 
 import { GOLDEN_DIR, normalize, renderAll, ROOT } from '../support/golden-build.mjs'

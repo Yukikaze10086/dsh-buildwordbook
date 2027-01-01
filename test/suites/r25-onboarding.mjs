@@ -25,12 +25,12 @@ export const suite = {
   async run(t) {
     const ws = await makeWorkspace({ name: 'onboarding' })
     try {
-      const logs = path.join(ws.cwd, '大肥鱼工作室', '创作台', '工作日志')
+      const logs = path.join(ws.cwd, '大肥鱼工作室', '未分组', '工作区')
       fs.mkdirSync(logs, { recursive: true })
-      fs.writeFileSync(path.join(logs, 'features.json'), JSON.stringify({ read: true, write: true }), 'utf8')
+      fs.writeFileSync(ws.paths.features, JSON.stringify({ read: true, write: true }), 'utf8')
 
-      const { contextForExec } = await load('src/core/context.mjs')
-      const pipeline = await load('src/panel/pipeline.mjs')
+      const { contextForExec } = await load('src/application/workspace/index.mjs')
+      const pipeline = await load('src/application/workflows/index.mjs')
       const ctx = contextForExec(
         { agent: { session: { header: { id: ws.sessionId, cwd: ws.cwd } } } },
         { dataDir: ws.dataDir, cwd: ws.cwd, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', title: '世界观设定书' },
@@ -54,12 +54,13 @@ export const suite = {
       t.eq(pipeline.pipelineStatus(ctx).onboarding?.seen, false, 'seen:false 应把引导放回来')
 
       // ③ 面板动作走得通
-      t.eq((await load('src/server/panel-legacy.mjs')).PIPELINE_ALIASES.onboarding, 'onboarding', '动作表应登记 onboarding')
-      const { handlePanelRequest } = await load('src/server/index.mjs')
+      t.eq((await load('src/interface/panel/index.mjs')).PIPELINE_ALIASES.onboarding, 'onboarding', '动作表应登记 onboarding')
+      const { handlePanelRequest } = await load('src/interface/panel/index.mjs')
       const res = await handlePanelRequest({
         method: 'POST',
         body: { action: 'onboarding', cwd: ws.cwd, sessionId: ws.sessionId, seen: true },
         config: { ...ws.config, repoDir: '大肥鱼仓库', studioDir: '大肥鱼工作室', dataDir: ws.dataDir },
+        sessions: ws.sessions,
       })
       t.eq(res.body?.ok, true, '面板 onboarding 动作可用')
       t.eq(pipeline.pipelineStatus(ctx).onboarding?.seen, true, '走完面板动作后应为已看过')
@@ -79,7 +80,7 @@ export const suite = {
       t.includes(clientSrc, 'setOnboardOpen(true)', '首次安装应自动展开引导')
       t.includes(clientSrc, "send('onboarding'", '结束引导应回写服务端标记')
       t.match(clientSrc, /'引导'/, '顶栏要有「引导」按钮可以重看')
-      t.includes(fs.readFileSync(path.join(ROOT, 'src/panel/pipeline.mjs'), 'utf8'), 'onboarding: { seen:', 'status 载荷里要带引导状态')
+      t.includes(fs.readFileSync(path.join(ROOT, 'src/application/workflows/pipeline.mjs'), 'utf8'), 'onboarding: { seen:', 'status 载荷里要带引导状态')
     } finally {
       ws.cleanup()
     }

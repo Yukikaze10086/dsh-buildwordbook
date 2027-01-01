@@ -1,0 +1,11 @@
+// 2.2.1 WP-02~14：infrastructure/fs 公共入口（由模块聚合；跨上下文只从这里导入）。
+import { CONTROL_FILES, controlDirOf, assertDataDirSafe, safeControlFile } from './control-plane.mjs'
+import { readFeatures, assertFeature, writeFeatures, FEATURE_ORDER } from './features.mjs'
+import { withWriteLease, acquireLock } from './lock.mjs'
+import { SEPARATOR, CATEGORIES, CATEGORY_IDS, LEGACY_CATEGORY_NAMES, categoryById, migrateCategoryId, normalizeCategory, FIELD_RE, MAX_CHILDREN, MAX_SUB_DEPTH, parseFileName, parseLocator, looksLikeLocator, parseBody, buildRoleResolver, validateShortdoc, scanShortdocs, renderScanReport } from './shortdoc.mjs'
+import { fmtBytes, escapeCell, escapeHtml, atomicWriteFile, readZip, zipEntry, readTextAuto } from './util.mjs'
+import { nodeFilePort, nodeHashPort } from './node-ports.mjs'
+import { LAYOUT_V2, GROUP_SUBDIRS, groupDirsV2, layoutBase, ensureGroupDirsV2, ensureWorkspaceV2, DEFAULT_GROUP_DIR, RESERVED_GROUP_DIRS, isReservedGroupDir, assertGroupDir } from './layout/v2.mjs'
+import { REPO_DIR_NAME, REPO_INBOX_NAME, REPO_LINKS_DIR_NAME, LINKS_FILE_NAME, RESULTS_DIR_NAME, STORE_SNAPSHOT_FILE_NAME, RESULTS_BOOK_HTML, RESULTS_BOOK_JSON, RESULTS_MINDMAP_HTML, RESULTS_MINDMAP_MD, RESULTS_MINDMAP_JSON, RESULTS_GRAPH_HTML, RESULTS_EVOLUTION_MD, relativeToWorkspace } from './layout/names.mjs'
+
+export { nodeFilePort, nodeHashPort, CONTROL_FILES, controlDirOf, assertDataDirSafe, safeControlFile, readFeatures, assertFeature, writeFeatures, FEATURE_ORDER, withWriteLease, acquireLock, SEPARATOR, CATEGORIES, CATEGORY_IDS, LEGACY_CATEGORY_NAMES, categoryById, migrateCategoryId, normalizeCategory, FIELD_RE, MAX_CHILDREN, MAX_SUB_DEPTH, parseFileName, parseLocator, looksLikeLocator, parseBody, buildRoleResolver, validateShortdoc, scanShortdocs, renderScanReport, fmtBytes, escapeCell, escapeHtml, atomicWriteFile, readZip, zipEntry, readTextAuto, LAYOUT_V2, GROUP_SUBDIRS, groupDirsV2, layoutBase, ensureGroupDirsV2, ensureWorkspaceV2, DEFAULT_GROUP_DIR, RESERVED_GROUP_DIRS, isReservedGroupDir, assertGroupDir, REPO_DIR_NAME, REPO_INBOX_NAME, REPO_LINKS_DIR_NAME, LINKS_FILE_NAME, RESULTS_DIR_NAME, STORE_SNAPSHOT_FILE_NAME, RESULTS_BOOK_HTML, RESULTS_BOOK_JSON, RESULTS_MINDMAP_HTML, RESULTS_MINDMAP_MD, RESULTS_MINDMAP_JSON, RESULTS_GRAPH_HTML, RESULTS_EVOLUTION_MD, relativeToWorkspace }

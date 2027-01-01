@@ -8,14 +8,14 @@ import { pathToFileURL } from 'node:url'
 const ROOT = new URL('../../', import.meta.url)
 const load = (rel) => import(new URL(rel, ROOT).href)
 
-const { commitEntry, moveEntry } = await load('src/core/write.mjs')
-const { readEntry } = await load('src/core/read.mjs')
-const { deleteEntry } = await load('src/core/remove.mjs')
-const { displayId, parseDisplayId, validateName, fileNameOf } = await load('src/core/identity.mjs')
-const { reconcile, prepareForRead } = await load('src/core/reconcile.mjs')
-const { resetStore } = await load('src/store/reset.mjs')
-const { appendRevision } = await load('src/store/index.mjs')
-const dao = await load('src/store/dao.mjs')
+const { commitEntry, moveEntry } = await load('src/application/entries/index.mjs')
+const { readEntry } = await load('src/application/entries/index.mjs')
+const { deleteEntry } = await load('src/application/entries/index.mjs')
+const { displayId, parseDisplayId, validateName, fileNameOf } = await load('src/application/entries/index.mjs')
+const { reconcile, prepareForRead } = await load('src/application/entries/index.mjs')
+const { resetStore } = await load('src/infrastructure/sqlite/index.mjs')
+const { appendRevision } = await load('src/infrastructure/sqlite/index.mjs')
+const dao = await load('src/infrastructure/sqlite/index.mjs')
 
 void pathToFileURL
 
@@ -359,7 +359,7 @@ export const suite = {
           text: docText({
             title: '天使',
             detail: '旧详情。',
-            children: [{ title: '翅膀', detail: '旧翅膀详情。', sources: ['大肥鱼仓库/投递/子稿.txt'] }],
+            children: [{ title: '翅膀', detail: '旧翅膀详情。', sources: ['大肥鱼仓库/未分组/投递/子稿.txt'] }],
           }),
         })
         const row = dao.getEntryBySid(ws.context.db, created.sid)
@@ -389,7 +389,7 @@ export const suite = {
           anchor: '用户原文',
           target: { sid: created.sid },
           baseRev: row2.current_rev,
-          markdown: ['大肥鱼仓库/投递/新稿.txt', '> 新的引用。'].join('\n'),
+          markdown: ['大肥鱼仓库/未分组/投递/新稿.txt', '> 新的引用。'].join('\n'),
           reason: '换来源',
         })
         text = fs.readFileSync(abs, 'utf8')
@@ -438,7 +438,7 @@ export const suite = {
         const future = new Date(Date.now() + 5000)
         fs.utimesSync(abs, future, future)
         // 读者 B：锁被别人占着 → 只能拿到 INDEX_STALE，且不写库
-        const { acquireLock } = await load('src/core/lock.mjs')
+        const { acquireLock } = await load('src/infrastructure/fs/index.mjs')
         const held = acquireLock({ lockFile: path.join(ws.paths.logs, '.write.lock') })
         const result = reconcile(ws.context, { level: 'write' })
         t.eq(result.skipped, true, '验收42 拿不到租约就跳过落库')

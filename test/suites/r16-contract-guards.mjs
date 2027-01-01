@@ -1,4 +1,4 @@
-﻿// 契约守卫（2026-11-27 新增）：把"发出去必炸"的三类漂移钉在测试里。
+// 契约守卫（2026-11-27 新增）：把"发出去必炸"的三类漂移钉在测试里。
 //
 // 为什么要有这一套：1868 条断言全绿，但发布包漏了 `src/`、`wb_append` 的参数名不在 schema 里、
 // `wb_graph{action:"link"}` 被 schema 挡在门外 —— 三件事都是"测试全绿、用户装不上"。
@@ -109,7 +109,7 @@ export const suite = {
     /* ── ③ 注册出来的 schema 与旧名别名 ─────────────────────────────── */
     const { bootPlugin } = await import('../support/plugin.mjs')
     const plugin = await bootPlugin({ dataDir: path.join(ROOT, 'test', '.tmp-r16-data') })
-    const catalog = await import(`file:///${path.join(ROOT, 'src', 'tool-catalog.mjs').replace(/\\/g, '/')}`)
+    const catalog = await import(`file:///${path.join(ROOT, 'src', 'kernel', 'contracts', 'index.mjs').replace(/\\/g, '/')}`)
 
     t.eq(plugin.tools.size, catalog.TOOL_CATALOG.length, '注册数 = 主名数（旧名别名已摘除）')
 
@@ -171,7 +171,8 @@ export const suite = {
         withConnection: true,
         sessions: {
           async get(id) {
-            return { header: { id, cwd: ws.cwd } }
+            // D1：ghost 会话在宿主会话服务里不存在，必须被拒绝；其余测试会话正常存在。
+            return id === 'ghost' ? null : { header: { id, cwd: ws.cwd } }
           },
         },
       })
@@ -232,7 +233,7 @@ export const suite = {
       t.ok(typeof webBody.result?.phase === 'string', 'Web Request 形态的回执带 phase（按钮会切换）')
 
       // 只读 GET 不该建目录：删掉成品目录后再 GET，目录不应该被建回来
-      const productsDir = path.join(ws.cwd, '大肥鱼工作室', '成品库')
+      const productsDir = path.join(ws.cwd, '大肥鱼工作室', '未分组', '成品')
       fs.rmSync(productsDir, { recursive: true, force: true })
       await route.fetch({ method: 'GET', body: { sessionId: ws.sessionId }, headers: {} })
       t.eq(fs.existsSync(productsDir), false, '只读 GET 不建目录（2026-11-27 修）')
@@ -287,7 +288,7 @@ export const suite = {
 
     /* ── ⑥ 两张 RETIRED 表必须同源（Host 9 条 ↔ 客户端 9 条）─────────── */
     // 它们只能人工保持同步（client.js 不能 import Host 模块），所以用一条守卫钉住。
-    const host = await import(`file:///${path.join(ROOT, 'src', 'server', 'index.mjs').replace(/\\/g, '/')}`)
+    const host = await import(`file:///${path.join(ROOT, 'src', 'interface', 'panel', 'index.mjs').replace(/\\/g, '/')}`)
     const clientSrc = fs.readFileSync(path.join(ROOT, 'client.js'), 'utf8')
 
     /**
@@ -313,7 +314,7 @@ export const suite = {
         const hit = banned === 'wb_export_' ? /wb_export(?![_a-z])/.test(description) : description.includes(banned)
         t.eq(hit, false, `locale/${lang}.json 自述不含已移除的工具名（${banned.replace('_', '')}）`)
       }
-      t.ok(/19\s*(个|wb_)/.test(description), `locale/${lang}.json 写明 19 个工具`)
+      t.ok(/20\s*(个|wb_)/.test(description), `locale/${lang}.json 写明 20 个工具`)
     }
     t.ok(fs.existsSync(path.join(ROOT, locales[0].meta.detail)), 'zh 的 meta.detail 文件存在')
     t.ok(fs.existsSync(path.join(ROOT, locales[1].meta.detail)), 'en 的 meta.detail 文件存在')
