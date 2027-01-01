@@ -30,9 +30,9 @@ export const suite = {
       t.includes(client, '世界书提示词', '构建产物包含世界书提示词卡片')
       t.includes(client, '提示词显示框', '构建产物包含提示词显示框')
       t.includes(client, '默认提示词', '构建产物包含默认提示词文案')
-      t.includes(client, '2027-01-01.16', '构建产物构建号为 .12')
+      t.includes(client, '2027-01-01.17', '构建产物构建号为 .12')
       const built = JSON.parse(fs.readFileSync(new URL('../../.client-build.json', import.meta.url), 'utf8'))
-      t.eq(built.build, '2027-01-01.16', '.client-build.json 为 .12')
+      t.eq(built.build, '2027-01-01.17', '.client-build.json 为 .12')
     } finally { ws.cleanup() }
   },
 }

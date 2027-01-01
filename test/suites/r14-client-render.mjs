@@ -247,21 +247,21 @@ export const suite = {
 
     /**
      * 首次安装引导（2026-11-29）：`onboarding.seen === false` 时应自动弹出，
-     * 并且四步里的第一步是「导入」。这里在**默认视图（流程页）**上断，切到世界书页之前。
+     * 并且五页签里的第一页是「插件快速使用」。这里在**默认视图（流程页）**上断，切到世界书页之前。
      */
     const modalTitles = findAll(tree, (node) => String(node?.props?.className ?? '') === 'wb-modalTitle').map(textOf)
     t.ok(modalTitles.some((title) => title.includes('新手上路')), '首次安装应弹出新手引导')
-    t.ok(modalTitles.some((title) => title.includes('导入')), '引导第一步是「导入」')
+    t.ok(modalTitles.some((title) => title.includes('插件快速使用')), '引导第一步是「插件快速使用」')
     const onboardButtons = findAll(tree, (node) => node.type === 'button').map(textOf)
     t.includes(onboardButtons, '下一步', '引导有「下一步」')
     t.includes(onboardButtons, '跳过 ✕', '引导可以跳过')
-    // 步骤条（2026-11-30 改版）：四步一眼看全，当前一步高亮
+    // 页签条：五页签一眼看全，当前页签高亮
     const stepChips = findAll(tree, (node) => /^wb-stepChip/.test(String(node?.props?.className ?? '')))
-    t.eq(stepChips.length, 4, '引导顶部有四步步骤条')
+    t.eq(stepChips.length, 5, '引导顶部有五页签')
     t.eq(stepChips.filter((node) => String(node.props.className).includes('on')).length, 1, '当前步骤高亮，且只有一个')
-    t.match(textOf(stepChips[0]), /1.*导入/, '第一步是「导入」')
+    t.match(textOf(stepChips[0]), /1.*插件快速使用/, '第一页签是「插件快速使用」')
 
-    // 点一下「下一步」，应走到第二块「面板介绍」（验步骤机，不只是验首屏）
+    // 点一下「下一步」，应走到第二个页签「载入区讲解」（验页签切换，不只是验首屏）
     const nextBtn = findAll(tree, (node) => node.type === 'button' && textOf(node) === '下一步')[0]
     if (nextBtn?.props?.onClick) {
       nextBtn.props.onClick()
@@ -277,7 +277,7 @@ export const suite = {
           }
         }
       }
-      t.ok(textOf(tree).includes('面板介绍'), '点「下一步」应走到「面板介绍」')
+      t.ok(textOf(tree).includes('载入区讲解'), '点「下一步」应走到「载入区讲解」')
     }
 
     // ── 开屏（2026-12-07 静态版式）：中文 14 列网格 / 英文替换页 / 左下角品牌名切换 ──

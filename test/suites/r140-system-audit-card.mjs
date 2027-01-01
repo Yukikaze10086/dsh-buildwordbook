@@ -26,6 +26,6 @@ export const suite = {
     t.includes(view, "key: 'systemAuditSlot'", '审计卡挂到②执行区')
     t.includes(view, "key: 'systemAuditCard',\n          className: 'wb-hostCard wb-auditCard',\n          summary: `系统审计与 Host 监控 · ${systemAuditRows.length} 类事件`,\n          defaultOpen: false,", '审计卡默认折叠')
     t.includes(client, '系统审计与 Host 监控 · ${systemAuditRows.length} 类事件', '构建产物包含合并的系统审计与 Host 监控卡')
-    t.includes(client, '2027-01-01.16', '构建产物构建号为 .12')
+    t.includes(client, '2027-01-01.17', '构建产物构建号为 .12')
   },
 }

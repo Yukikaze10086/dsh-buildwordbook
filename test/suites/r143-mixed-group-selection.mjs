@@ -23,7 +23,7 @@ export const suite = {
     t.includes(logic, "try { await send('check', { checked: [] }) } catch { /* ignore */ }", '切换会话也清理新会话勾选')
     t.includes(logic, 'setInventoryOpen(false)', '切换会话关闭清单弹层')
     const refreshAt = logic.indexOf('const refresh = React.useCallback'); const prevAt = logic.indexOf('const previous = workspaceRef.current', refreshAt); const nullAt = logic.indexOf('workspaceRef.current = null', refreshAt); t.ok(refreshAt >= 0 && prevAt > refreshAt && nullAt > prevAt, 'refresh 内先保存 previous 再清空 workspaceRef')
-    t.includes(client, '2027-01-01.16', '构建产物构建号为 .12')
+    t.includes(client, '2027-01-01.17', '构建产物构建号为 .12')
     t.ok((logic.match(/setState\(\(s\) => \(\{ \.\.\.s, result: null \}\)\)/g) ?? []).length >= 2, '工作区/会话切换都清空旧任务书 result')
     t.includes(client, 'const syncChecked = (next) => {', '构建产物包含会话作用域勾选')
   },
