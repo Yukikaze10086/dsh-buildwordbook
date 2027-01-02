@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/Yukikaze10086/dsh-buildwordbook/actions/workflows/ci.yml/badge.svg)](https://github.com/Yukikaze10086/dsh-buildwordbook/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
-![Node](https://img.shields.io/badge/node-%E2%89%A524.22-3c873a)
-![DSH](https://img.shields.io/badge/dsh-%E2%89%A50.2.0-6f9bff)
+![Node](https://img.shields.io/badge/node-%E2%89%A524.22.3-3c873a)
+![DSH](https://img.shields.io/badge/dsh-0.4.x-6f9bff)
 
 [简体中文](README.md) | English
 
@@ -101,11 +101,11 @@ dsh plugin add /absolute/path/to/dsh-buildwordbook
 
 | Runtime | Version |
 |---|---|
-| Node | >= 24.22.3 (or >= 26.13.1) |
-| DSH | >=0.2.0 |
+| Node | ^24.22.3 \|\| >=26.13.1 |
+| DSH | >=0.4.0 <0.5.0 |
 
 - Zero runtime dependencies (Node built-ins + `node:sqlite`)
-- 2.2.1 current quality: 165/165 suites / 5,336 assertions / 4 environment skips (2027-01-01, `test-results.json`; client build 2027-01-01.17): DSH 0.3 alignment (`desktopFiles` file opening); host-side panel speech with an independent bubble; curator and optimizer experts (presets, subagent orchestration, optimization ledger); **expert strict profile + P0.5 contracts** (coverage ledger, verbatim quote verification, strict lint, draft reconciliation, sourceIssues, optimizer read-only role allowlist, candidate queue / audit coverage / verifiable evidence / finalize gates, optional static claims, graph health, setting-use manual finalize gate); **subagent group binding inheritance** (host expert children bound to the target group, plus `parentSession` inheritance); **host expert child lifecycle** (auto-dispose after result to release capacity, per-session duplicate-delegation guard, source manifest lock while active, friendly Chinese capacity error); **“Generate & copy instruction” always available as a fallback** (even with experts selected; its task book states that the manual track does not auto-start host subagents); **schema v7 `setting_graph` single graph payload** (optimizer maintains open frameworks, bindings, framework relations, claims and structural tags as observed/proposed; `relations` upgrade script; graph queries/exports read setting_graph); host tier/tool-whitelist monitoring; panel remembers run mode/expert/group selection and skips unchanged heartbeat updates; panel CSS lives in `client.css` and is inlined into `client.js` by the build script
+- 2.2.1 current quality: 165/165 suites / 5,336 assertions / 4 environment skips (2027-01-01, `test-results.json`; client build 2027-01-01.17): DSH 0.4 alignment (`desktopFiles` file opening / `workingDirectory` projection / strict session id / remote-host rejection); host-side panel speech with an independent bubble; curator and optimizer experts (presets, subagent orchestration, optimization ledger); **expert strict profile + P0.5 contracts** (coverage ledger, verbatim quote verification, strict lint, draft reconciliation, sourceIssues, optimizer read-only role allowlist, candidate queue / audit coverage / verifiable evidence / finalize gates, optional static claims, graph health, setting-use manual finalize gate); **subagent group binding inheritance** (host expert children bound to the target group, plus `parentSession` inheritance); **host expert child lifecycle** (auto-dispose after result to release capacity, per-session duplicate-delegation guard, source manifest lock while active, friendly Chinese capacity error); **“Generate & copy instruction” always available as a fallback** (even with experts selected; its task book states that the manual track does not auto-start host subagents); **schema v7 `setting_graph` single graph payload** (optimizer maintains open frameworks, bindings, framework relations, claims and structural tags as observed/proposed; `relations` upgrade script; graph queries/exports read setting_graph); host tier/tool-whitelist monitoring; panel remembers run mode/expert/group selection and skips unchanged heartbeat updates; panel CSS lives in `client.css` and is inlined into `client.js` by the build script
 - Same-corpus 2.0 vs 2.1 product comparison: `summary/detail/sources/children` differences = 0
 
 ## Documentation
@@ -125,7 +125,10 @@ dsh plugin add /absolute/path/to/dsh-buildwordbook
 
 ## Roadmap
 
-_No roadmap entries yet._
+- **Enhancement layer (planned for a future release)**: additional capability layered over the existing workspace, tools, ledger and expert chain.
+- **Setting completion expert (planned for a future release)**: an expert role and workflow for closing setting gaps.
+
+> 2.2.1 does not currently provide either capability. These are directional expectations only, not a version commitment; scope, version and timing will be confirmed by later release notes.
 
 ## License
 

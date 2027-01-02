@@ -22,7 +22,8 @@
 
 | 项 | 事实 |
 |---|---|
-| 宿主 | DSH `>= 0.4`（2.2.1 已适配 0.4.0-rc.1：`workingDirectory` 投影优先、`desktopFiles` 打开文件、严格 `header.id`、拒绝远程执行主机会话；精确 Fetch 路由仍只给 `Request`，面板是 owner 级存活会话选择器，见 `docs/refactor/GATES.md` D1 说明） |
+| 宿主 | DSH `>=0.4.0 <0.5.0`（2.2.1 已适配 0.4.0-rc.1：`workingDirectory` 投影优先、`desktopFiles` 打开文件、严格 `header.id`、拒绝远程执行主机会话；精确 Fetch 路由仍只给 `Request`，面板是 owner 级存活会话选择器，见 `docs/refactor/GATES.md` D1 说明） |
+| Node | `^24.22.3 || >=26.13.1`（使用内置 `node:sqlite`） |
 | 工具前缀 | `wb_*`（共 **20** 个；旧名 `wb_append` / `wb_export` / `wb_mindmap` / `wb_graph` / `wb_evolution` **已移除**） |
 | 技能名 | `worldbook`（插件自带 provider；没加载时你不知道工具怎么用） |
 | 工作区 | 由**会话 cwd** 决定：`<cwd>/大肥鱼仓库` 与 `<cwd>/大肥鱼工作室` |
@@ -622,8 +623,8 @@ wb_status → 读 next
 **托管时的规矩：**
 
 - 迁移是**破坏性**操作：先 `--dry-run` 给主人看报告，得到明确同意再跑；能让他用面板「版本迁移」更好；
-- 面板样式唯一源文件是 `client.css`；不要手改 `client.js` 标记块里的 CSS。DSH 0.3 由
-  `meta().stylesheets['client.css']` 安装样式，旧 0.2.x 回退组件内 `<style>`；`client.js` 仍是单文件 + 单工厂。
+- 面板样式唯一源文件是 `client.css`；不要手改 `client.js` 标记块里的 CSS。当前支持的 DSH 0.4.x 由
+  `meta().stylesheets['client.css']` 安装样式；旧宿主（0.2.x）的回退分支仅作历史兼容，不在当前支持范围；`client.js` 仍是单文件 + 单工厂。
 - 不要为了让测试变绿去改断言或 golden；
 - 不要用脚本绕过工具去写 `设定/`（没有这种脚本，也不该自己写）。
 
